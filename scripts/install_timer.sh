@@ -33,4 +33,5 @@ EOF
 
 systemctl daemon-reload
 systemctl enable --now decomp-hub-publish.timer
+systemctl start decomp-hub-publish.service
 echo "Installed decomp-hub-publish.timer (runs every 15 min; skips push when unchanged)."
