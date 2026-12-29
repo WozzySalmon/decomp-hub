@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WozzySalmon — Decompilation Hub</title>
+<style>
+:root {
+  color-scheme: light;
+  --page: #f9f9f9; --surface-1: #ffffff; --surface-2: #f2f4f7;
+  --text-primary: #191919; --text-secondary: #666666;
+  --grid: #e7e7e7; --border: rgba(11,11,11,0.10);
+  --accent: #257de0; --accent-soft: rgba(37,125,224,0.12);
+  --good: #1a7f37; --good-soft: rgba(26,127,55,0.12);
+  --s1: #257de0; --s2: #00b894;
+}
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) {
+    color-scheme: dark;
+    --page: #0b0b0b; --surface-1: #16181c; --surface-2: #1f232a;
+    --text-primary: #efefef; --text-secondary: #9c9c9c;
+    --grid: #2a2e35; --border: rgba(255,255,255,0.11);
+    --accent: #58a6ff; --accent-soft: rgba(88,166,255,0.14);
+    --good: #3fb950; --good-soft: rgba(63,185,80,0.14);
+    --s1: #338ced; --s2: #00a888;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --page: #0b0b0b; --surface-1: #16181c; --surface-2: #1f232a;
+  --text-primary: #efefef; --text-secondary: #9c9c9c;
+  --grid: #2a2e35; --border: rgba(255,255,255,0.11);
+  --accent: #58a6ff; --accent-soft: rgba(88,166,255,0.14);
+  --good: #3fb950; --good-soft: rgba(63,185,80,0.14);
+  --s1: #338ced; --s2: #00a888;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--text-primary);
+  font: 14px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  min-height: 100vh;
+}
+.wrap { max-width: 1120px; margin: 0 auto; padding: 28px 20px 64px; }
+header {
+  display: flex; justify-content: space-between; align-items: flex-start;
+  gap: 16px; flex-wrap: wrap;
+  padding-bottom: 20px; border-bottom: 1px solid var(--border);
+}
+header h1 { font-size: 24px; font-weight: 650; margin: 0 0 4px; letter-spacing: -0.01em; }
+header p { margin: 0; color: var(--text-secondary); }
+.hdr-actions { display: flex; gap: 8px; align-items: center; }
+.btn-ghost {
+  background: var(--surface-1); color: var(--text-primary);
+  border: 1px solid var(--border); border-radius: 7px;
+  padding: 6px 11px; font: inherit; font-size: 12.5px; font-weight: 500;
+  text-decoration: none; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+}
+.btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+
+.summary {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px; margin-top: 20px;
+}
+@media (max-width: 780px) { .summary { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.stile {
+  background: var(--surface-1); border: 1px solid var(--border);
+  border-radius: 10px; padding: 14px 16px;
+}
+.stile .lbl { font-size: 12px; color: var(--text-secondary); }
+.stile .val { font-size: 24px; font-weight: 650; font-variant-numeric: tabular-nums; margin-top: 2px; }
+.stile .sub { font-size: 12px; color: var(--text-secondary); margin-top: 2px; font-variant-numeric: tabular-nums; }
+
+h2.sec {
+  font-size: 12px; letter-spacing: .08em; text-transform: uppercase;
+  color: var(--text-secondary); margin: 32px 0 12px; font-weight: 700;
+}
+
+.projects { display: grid; grid-template-columns: 1fr; gap: 16px; }
+.pcard {
+  background: var(--surface-1); border: 1px solid var(--border);
+  border-radius: 12px; padding: 20px;
+  display: flex; flex-direction: column; gap: 14px;
+}
+.pcard-top {
+  display: flex; justify-content: space-between; align-items: flex-start;
+  gap: 16px; flex-wrap: wrap;
+}
+.ptitle-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.pcard h3 { margin: 0; font-size: 19px; font-weight: 650; }
+.pill {
+  font-size: 11.5px; font-weight: 600; padding: 2px 8px; border-radius: 999px;
+  background: var(--surface-2); color: var(--text-secondary); border: 1px solid var(--border);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+.pill-good { background: var(--good-soft); color: var(--good); border-color: transparent; }
+.pdesc { margin: 4px 0 0; color: var(--text-secondary); font-size: 13.5px; }
+.bigpct {
+  font-size: 36px; font-weight: 700; line-height: 1;
+  font-variant-numeric: tabular-nums; text-align: right;
+}
+.bigpct small { display: block; font-size: 12px; font-weight: 400; color: var(--text-secondary); margin-top: 4px; }
+
+.meter {
+  height: 10px; border-radius: 5px; background: var(--grid);
+  overflow: hidden; display: flex; gap: 2px;
+}
+.meter i { display: block; height: 100%; }
+
+.pstats {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px; padding-top: 4px;
+}
+@media (max-width: 720px) { .pstats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.pstat { background: var(--surface-2); border-radius: 8px; padding: 9px 12px; }
+.pstat .k { font-size: 11.5px; color: var(--text-secondary); }
+.pstat .v { font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; margin-top: 1px; }
+.pstat .s { font-size: 11.5px; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+
+.pfoot {
+  display: flex; justify-content: space-between; align-items: center;
+  gap: 12px; flex-wrap: wrap; padding-top: 6px; border-top: 1px solid var(--grid);
+}
+.actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 7px 13px; border-radius: 7px; font-size: 13px; font-weight: 600;
+  text-decoration: none; border: 1px solid var(--border);
+  background: var(--surface-2); color: var(--text-primary);
+}
+.btn:hover { border-color: var(--accent); color: var(--accent); }
+.btn-primary {
+  background: var(--accent); color: #ffffff; border-color: transparent;
+}
+.btn-primary:hover { opacity: 0.9; color: #ffffff; }
+.commit {
+  font-size: 12px; color: var(--text-secondary);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  max-width: 480px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+
+.table-card {
+  background: var(--surface-1); border: 1px solid var(--border);
+  border-radius: 10px; padding: 14px 16px; overflow-x: auto;
+}
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--grid); white-space: nowrap; }
+th { color: var(--text-secondary); font-weight: 600; font-size: 12px; }
+td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; }
+td a { color: var(--accent); text-decoration: none; font-weight: 500; }
+td a:hover { text-decoration: underline; }
+
+footer {
+  margin-top: 36px; padding-top: 16px; border-top: 1px solid var(--border);
+  display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+  color: var(--text-secondary); font-size: 12.5px;
+}
+footer a { color: var(--accent); text-decoration: none; }
+footer a:hover { text-decoration: underline; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>WozzySalmon Decompilation Hub</h1>
+      <p>Live reconstruction stats dashboards and interactive function maps for matching decompilation projects.</p>
+    </div>
+    <div class="hdr-actions">
+      <a class="btn-ghost" href="https://github.com/WozzySalmon" target="_blank" rel="noopener">GitHub @WozzySalmon ↗</a>
+      <button class="btn-ghost" id="themeBtn" type="button">Theme</button>
+    </div>
+  </header>
+
+  <div class="summary" id="summary"></div>
+
+  <h2 class="sec">Projects</h2>
+  <div class="projects" id="projects"></div>
+
+  <h2 class="sec">Overview</h2>
+  <div class="table-card" id="overview"></div>
+
+  <footer>
+    <span id="pubInfo"></span>
+    <span><a href="https://github.com/WozzySalmon/decomp-hub" target="_blank" rel="noopener">WozzySalmon/decomp-hub ↗</a></span>
+  </footer>
+</div>
+
+<script>
+const HUB = /*DATA*/null;
+const fmt = (n) => Number(n).toLocaleString("en-US");
+const kb = (n) => n >= 1e6 ? (n / 1e6).toFixed(2) + " MB" : (n / 1e3).toFixed(1) + " KB";
+const pct = (a, b) => b ? (100 * a / b) : 0;
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+
+const totMatchedF = HUB.projects.reduce((a, p) => a + p.matched_functions, 0);
+const totF = HUB.projects.reduce((a, p) => a + p.total_functions, 0);
+const totMatchedB = HUB.projects.reduce((a, p) => a + p.matched_code, 0);
+const totB = HUB.projects.reduce((a, p) => a + p.total_code, 0);
+
+document.getElementById("summary").innerHTML = [
+  ["Combined code matched", pct(totMatchedB, totB).toFixed(2) + "%", `${kb(totMatchedB)} of ${kb(totB)}`],
+  ["Functions matched", fmt(totMatchedF), `of ${fmt(totF)} in-scope functions`],
+  ["Decomp projects", String(HUB.projects.length), "GameCube & PlayStation 2"],
+  ["Last published", HUB.published_short, HUB.published_tz],
+].map(([l, v, s]) =>
+  `<div class="stile"><div class="lbl">${esc(l)}</div><div class="val">${esc(v)}</div><div class="sub">${esc(s)}</div></div>`
+).join("");
+
+document.getElementById("projects").innerHTML = HUB.projects.map((p) => {
+  const codePct = pct(p.matched_code, p.total_code);
+  const primaryPct = pct(p.primary_code, p.total_code);
+  const secondaryPct = Math.max(0, codePct - primaryPct);
+  return `
+  <article class="pcard">
+    <div class="pcard-top">
+      <div>
+        <div class="ptitle-row">
+          <h3>${esc(p.name)}</h3>
+          <span class="pill">${esc(p.platform)} · ${esc(p.serial)}</span>
+          ${p.badge ? `<span class="pill pill-good">${esc(p.badge)}</span>` : ""}
+        </div>
+        <p class="pdesc">${esc(p.description)}</p>
+      </div>
+      <div class="bigpct">
+        ${codePct.toFixed(2)}%
+        <small>in-scope code matched</small>
+      </div>
+    </div>
+
+    <div class="meter" title="${esc(p.meter_title)}">
+      <i style="width:${primaryPct}%;background:var(--s1)"></i>
+      <i style="width:${secondaryPct}%;background:var(--s2);opacity:0.7"></i>
+    </div>
+
+    <div class="pstats">
+      <div class="pstat">
+        <div class="k">Matched code</div>
+        <div class="v">${kb(p.matched_code)}</div>
+        <div class="s">of ${kb(p.total_code)}</div>
+      </div>
+      <div class="pstat">
+        <div class="k">Matched functions</div>
+        <div class="v">${fmt(p.matched_functions)} / ${fmt(p.total_functions)}</div>
+        <div class="s">${pct(p.matched_functions, p.total_functions).toFixed(2)}%</div>
+      </div>
+      <div class="pstat">
+        <div class="k">${esc(p.extra_label)}</div>
+        <div class="v">${esc(p.extra_value)}</div>
+        <div class="s">${esc(p.extra_sub)}</div>
+      </div>
+      <div class="pstat">
+        <div class="k">Last built</div>
+        <div class="v">${esc(p.generated_short)}</div>
+        <div class="s">${esc(p.compiler)}</div>
+      </div>
+    </div>
+
+    <div class="pfoot">
+      <div class="actions">
+        <a class="btn btn-primary" href="./${esc(p.slug)}/dashboard/">Stats Dashboard</a>
+        <a class="btn" href="./${esc(p.slug)}/map/">Function Map</a>
+        <a class="btn" href="${esc(p.repo_url)}" target="_blank" rel="noopener">GitHub Repo ↗</a>
+      </div>
+      <div class="commit" title="${esc(p.head)}">${esc(p.head)}</div>
+    </div>
+  </article>`;
+}).join("");
+
+document.getElementById("overview").innerHTML = `<table>
+  <tr><th>Project</th><th>Platform</th><th class="n">Code matched</th><th class="n">Functions</th><th>Pages</th><th>Repository</th></tr>
+  ${HUB.projects.map((p) => `<tr>
+    <td><strong>${esc(p.name)}</strong></td>
+    <td>${esc(p.platform)} (${esc(p.serial)})</td>
+    <td class="n">${pct(p.matched_code, p.total_code).toFixed(2)}% (${kb(p.matched_code)})</td>
+    <td class="n">${fmt(p.matched_functions)} / ${fmt(p.total_functions)}</td>
+    <td><a href="./${esc(p.slug)}/dashboard/">Dashboard</a> · <a href="./${esc(p.slug)}/map/">Map</a></td>
+    <td><a href="${esc(p.repo_url)}" target="_blank" rel="noopener">${esc(p.repo_slug)} ↗</a></td>
+  </tr>`).join("")}
+</table>`;
+
+document.getElementById("pubInfo").textContent = `Published ${HUB.published} from pi.`;
+
+document.getElementById("themeBtn").addEventListener("click", () => {
+  const r = document.documentElement;
+  const dark = r.dataset.theme ? r.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+  r.dataset.theme = dark ? "light" : "dark";
+});
+</script>
+</body>
+</html>
