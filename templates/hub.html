@@ -199,10 +199,11 @@ const totF = HUB.projects.reduce((a, p) => a + p.total_functions, 0);
 const totMatchedB = HUB.projects.reduce((a, p) => a + p.matched_code, 0);
 const totB = HUB.projects.reduce((a, p) => a + p.total_code, 0);
 
+const platforms = [...new Set(HUB.projects.map((p) => p.platform))].join(", ");
 document.getElementById("summary").innerHTML = [
   ["Combined code matched", pct(totMatchedB, totB).toFixed(2) + "%", `${kb(totMatchedB)} of ${kb(totB)}`],
   ["Functions matched", fmt(totMatchedF), `of ${fmt(totF)} in-scope functions`],
-  ["Decomp projects", String(HUB.projects.length), "GameCube & PlayStation 2"],
+  ["Decomp projects", String(HUB.projects.length), platforms],
   ["Last published", HUB.published_short, HUB.published_tz],
 ].map(([l, v, s]) =>
   `<div class="stile"><div class="lbl">${esc(l)}</div><div class="val">${esc(v)}</div><div class="sub">${esc(s)}</div></div>`
@@ -261,7 +262,7 @@ document.getElementById("projects").innerHTML = HUB.projects.map((p) => {
       <div class="actions">
         <a class="btn btn-primary" href="./${esc(p.slug)}/dashboard/">Stats Dashboard</a>
         <a class="btn" href="./${esc(p.slug)}/map/">Function Map</a>
-        <a class="btn" href="${esc(p.repo_url)}" target="_blank" rel="noopener">GitHub Repo ↗</a>
+        ${p.repo_url ? `<a class="btn" href="${esc(p.repo_url)}" target="_blank" rel="noopener">GitHub Repo ↗</a>` : ""}
       </div>
       <div class="commit" title="${esc(p.head)}">${esc(p.head)}</div>
     </div>
@@ -276,7 +277,7 @@ document.getElementById("overview").innerHTML = `<table>
     <td class="n">${pct(p.matched_code, p.total_code).toFixed(2)}% (${kb(p.matched_code)})</td>
     <td class="n">${fmt(p.matched_functions)} / ${fmt(p.total_functions)}</td>
     <td><a href="./${esc(p.slug)}/dashboard/">Dashboard</a> · <a href="./${esc(p.slug)}/map/">Map</a></td>
-    <td><a href="${esc(p.repo_url)}" target="_blank" rel="noopener">${esc(p.repo_slug)} ↗</a></td>
+    <td>${p.repo_url ? `<a href="${esc(p.repo_url)}" target="_blank" rel="noopener">${esc(p.repo_slug)} ↗</a>` : `<span style="color:var(--text-secondary)">Private</span>`}</td>
   </tr>`).join("")}
 </table>`;
 
