@@ -1,0 +1,462 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nicktoons Unite! decomp: reconstruction report</title>
+<style>
+.viz-root {
+  color-scheme: light;
+  --page: #f9f9f9; --surface-1: #ffffff;
+  --text-primary: #191919; --text-secondary: #666666;
+  --grid: #e7e7e7; --axis: #c2c2c2; --border: rgba(11,11,11,0.10);
+  --good-text: #006c10; --bad-text: #c42b2c;
+  --s1: #257de0; --s2: #f47230; --s3: #00b894; --s4: #f2a600;
+}
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) .viz-root {
+    color-scheme: dark;
+    --page: #0b0b0b; --surface-1: #191919;
+    --text-primary: #efefef; --text-secondary: #9c9c9c;
+    --grid: #303030; --axis: #474747; --border: rgba(255,255,255,0.10);
+    --good-text: #53c556; --bad-text: #eb6263;
+    --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05;
+  }
+}
+:root[data-theme="dark"] .viz-root {
+  color-scheme: dark;
+  --page: #0b0b0b; --surface-1: #191919;
+  --text-primary: #efefef; --text-secondary: #9c9c9c;
+  --grid: #303030; --axis: #474747; --border: rgba(255,255,255,0.10);
+  --good-text: #53c556; --bad-text: #eb6263;
+  --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05;
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+.viz-root { background: var(--page); color: var(--text-primary); min-height: 100vh;
+  font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+.wrap { max-width: 1120px; margin: 0 auto; padding: 24px 20px 64px; }
+header h1 { font-size: 22px; margin: 0 0 4px; font-weight: 600; }
+header p { margin: 0; color: var(--text-secondary); }
+nav { position: sticky; top: 0; z-index: 5; background: var(--page); border-bottom: 1px solid var(--border);
+  margin: 16px -20px 0; padding: 8px 20px; display: flex; gap: 18px; flex-wrap: wrap; align-items: center; }
+nav a { color: var(--text-secondary); text-decoration: none; font-weight: 600; letter-spacing: .06em; font-size: 12px; }
+nav a:hover { color: var(--text-primary); }
+nav button { margin-left: auto; background: none; border: 1px solid var(--border); color: var(--text-secondary);
+  border-radius: 6px; padding: 2px 8px; cursor: pointer; font: inherit; font-size: 12px; }
+section { margin-top: 36px; scroll-margin-top: 48px; }
+section > h2 { font-size: 12px; letter-spacing: .08em; margin: 0; color: var(--text-secondary); font-weight: 700; }
+section > h2 span { font-weight: 400; letter-spacing: 0; text-transform: none; margin-left: 8px; }
+.card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; padding: 16px; margin-top: 12px; }
+.card h3 { margin: 0 0 2px; font-size: 15px; font-weight: 600; }
+.card .sub { margin: 0 0 10px; color: var(--text-secondary); font-size: 13px; }
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 12px; }
+.tiles { display: grid; grid-template-columns: 1.6fr repeat(4, 1fr); gap: 12px; margin-top: 12px; }
+@media (max-width: 800px) { .tiles { grid-template-columns: 1fr 1fr; } .tiles .hero { grid-column: 1 / -1; } }
+.tile { background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; }
+.tile .label { color: var(--text-secondary); font-size: 13px; }
+.tile .value { font-size: 26px; font-weight: 600; margin-top: 2px; }
+.tile.hero .value { font-size: 52px; line-height: 1.1; }
+.tile .delta { font-size: 13px; color: var(--text-secondary); }
+.tile .delta.up { color: var(--good-text); }
+.tile .delta.down { color: var(--bad-text); }
+.meter { height: 8px; border-radius: 4px; background: var(--grid); margin-top: 10px; overflow: hidden; display: flex; gap: 2px; }
+.meter i { display: block; height: 100%; }
+.legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 13px; color: var(--text-secondary); margin: 4px 0 6px; }
+.legend span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 3px;
+  background: var(--c); margin-right: 6px; vertical-align: -1px; }
+svg { display: block; width: 100%; height: auto; overflow: visible; }
+svg text { fill: var(--text-secondary); font-size: 11px; font-variant-numeric: tabular-nums; }
+svg .lbl { fill: var(--text-primary); font-size: 12px; }
+.tip { position: fixed; pointer-events: none; z-index: 10; background: var(--surface-1); color: var(--text-primary);
+  border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; font-size: 12px;
+  box-shadow: 0 4px 16px rgba(0,0,0,.15); display: none; max-width: 340px; }
+.tip b { font-weight: 600; }
+.tip .row { display: flex; gap: 8px; align-items: center; justify-content: space-between; }
+.tip .row span:first-child::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 2px;
+  background: var(--c); margin-right: 6px; }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th, td { text-align: left; padding: 5px 8px; border-bottom: 1px solid var(--grid); vertical-align: top; }
+th { color: var(--text-secondary); font-weight: 600; }
+td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; }
+td.fn { font-family: ui-monospace, monospace; font-size: 12px; word-break: break-all; }
+details { margin-top: 8px; }
+details summary { cursor: pointer; color: var(--text-secondary); font-size: 13px; }
+.groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin-bottom: 12px; }
+.groups button { text-align: left; background: var(--surface-1); color: var(--text-primary); border: 1px solid var(--border);
+  border-radius: 8px; padding: 8px 10px; cursor: pointer; font: inherit; }
+.groups button[aria-pressed="true"] { outline: 2px solid var(--s1); }
+.groups button b { display: block; font-size: 18px; }
+.groups button small { color: var(--text-secondary); }
+.filters { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+.filters input, .filters select { font: inherit; padding: 4px 8px; border-radius: 6px; border: 1px solid var(--border);
+  background: var(--surface-1); color: var(--text-primary); }
+.muted { color: var(--text-secondary); }
+ul.log { list-style: none; padding: 0; margin: 0; }
+ul.log li { padding: 6px 0; border-bottom: 1px solid var(--grid); display: flex; gap: 16px; }
+ul.log li time { color: var(--text-secondary); font-variant-numeric: tabular-nums; min-width: 92px; }
+</style>
+<style id="hub-bar-style">
+.hub-bar {
+  display: flex; align-items: center; justify-content: space-between;
+  flex-wrap: wrap; gap: 10px;
+  padding: 8px 18px;
+  background: #ffffff; color: #191919;
+  border-bottom: 1px solid rgba(11,11,11,0.12);
+  font: 13px/1.3 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+.hub-bar.hub-bar--map { margin: -20px -16px 20px -16px; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .hub-bar {
+    background: #14171d; color: #e6edf3;
+    border-bottom-color: rgba(255,255,255,0.12);
+  }
+}
+:root[data-theme="dark"] .hub-bar {
+  background: #14171d; color: #e6edf3;
+  border-bottom-color: rgba(255,255,255,0.12);
+}
+:root[data-theme="light"] .hub-bar {
+  background: #ffffff; color: #191919;
+  border-bottom-color: rgba(11,11,11,0.12);
+}
+.hub-bar-left, .hub-bar-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.hub-bar a {
+  color: inherit; text-decoration: none; opacity: 0.82;
+  padding: 3px 8px; border-radius: 6px; font-weight: 500;
+}
+.hub-bar a:hover { opacity: 1; background: rgba(128,128,128,0.14); }
+.hub-bar a.hub-active {
+  opacity: 1; font-weight: 600;
+  background: rgba(51,140,237,0.16); color: #257de0;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .hub-bar a.hub-active { color: #58a6ff; }
+}
+:root[data-theme="dark"] .hub-bar a.hub-active { color: #58a6ff; }
+.hub-bar .hub-sep { opacity: 0.35; }
+.hub-bar .hub-title { font-weight: 650; }
+:root.embedded .hub-bar { display: none; }
+</style>
+</head>
+<body>
+<div class="hub-bar"><div class="hub-bar-left"><a href="../../">← Decomp Hub</a><span class="hub-sep">/</span><span class="hub-title">Nicktoons Unite!</span></div><div class="hub-bar-right"><a href="../dashboard/" class="hub-active">Stats Dashboard</a><a href="../map/">Function Map</a><a href="https://github.com/WozzySalmon/Nicktoons-Unite-Decomp" target="_blank" rel="noopener">GitHub Repo ↗</a></div></div>
+<div class="viz-root">
+<div class="wrap">
+<header>
+  <h1>Nicktoons Unite! (GameCube) decomp: reconstruction report</h1>
+  <p id="headline"></p>
+</header>
+<nav>
+  <a href="#stat">STAT</a><a href="#trend">TREND</a><a href="#squad">SQUAD</a><a href="#map">MAP</a>
+  <a href="#tokens">TOKENS</a><a href="#log">LOG</a><a href="#work">WORK</a>
+  <button id="theme" type="button">Theme</button>
+</nav>
+
+<section id="stat"><h2>STAT<span>headline numbers</span></h2>
+  <div class="tiles" id="tiles"></div>
+  <p class="muted" id="scope" style="margin-top:10px"></p>
+</section>
+
+<section id="trend"><h2>TREND<span>day by day, Pacific time</span></h2>
+  <div class="grid2">
+    <div class="card"><h3>Code matched</h3><p class="sub">In-scope bytes: matching functions, and finished files (linked from source)</p><div id="c-bytes"></div></div>
+    <div class="card"><h3>Functions matched</h3><p class="sub">In-scope functions at 100% in objdiff's strict mode</p><div id="c-funcs"></div></div>
+  </div>
+  <div class="card"><h3>New matched bytes per day</h3><p class="sub">Swarm models by the date their patch landed; the rest of the day's net gain is Claude's (days that lost bytes, from renames or splits, show only the swarm part)</p><div id="c-perday"></div></div>
+</section>
+
+<section id="squad"><h2>SQUAD<span>every match, by who wrote it</span></h2>
+  <div class="card"><h3>Matched code by contributor</h3><p class="sub" id="squad-sub"></p><div id="c-squad"></div></div>
+</section>
+
+<section id="map"><h2>MAP<span>what is left, by function size</span></h2>
+  <div class="card"><h3>Remaining bytes by size band</h3><p class="sub">Every in-scope function below 100%: matches in fncmp but not counted yet, never tried, tried and still open, or parked</p><div id="c-map"></div></div>
+</section>
+
+<section id="tokens"><h2>TOKENS<span>what the work used</span></h2>
+  <div class="card"><h3>Tokens per day</h3><p class="sub">Input + output + cache reads + cache writes, from Claude Code's transcripts of this project and the swarm agents' logs</p><div id="c-tokens"></div></div>
+  <div class="card"><h3>By model</h3><div id="t-tokens"></div></div>
+</section>
+
+<section id="log"><h2>LOG<span>milestones</span></h2>
+  <div class="card"><ul class="log" id="log-list"></ul></div>
+</section>
+
+<section id="work"><h2>WORK<span>what to do next, ranked by bytes gained per effort (tools/backlog.py)</span></h2>
+  <div class="card">
+    <div class="groups" id="groups"></div>
+    <div class="filters">
+      <input id="q" type="search" placeholder="Filter by unit or function" aria-label="Filter by unit or function">
+      <select id="who" aria-label="Who should take it"><option value="">Anyone</option><option>free</option><option>paid</option><option>claude</option></select>
+    </div>
+    <div id="work-table"></div>
+  </div>
+</section>
+<p class="muted" id="foot" style="margin-top:28px"></p>
+</div>
+<div class="tip" id="tip"></div>
+</div>
+
+<script>
+const D = {"generated": "2026-12-26 05:42 PST", "head": "00c10355 OPCODE's member names, the vertex counts and the render distance in the model structures (checked against every model on the disc)", "clean": false, "not_recorded": "local changes", "total": {"code": 2746644, "matched_code": 2744212, "complete_code": 2743344, "functions": 15672, "matched_functions": 15671, "units": 928, "complete_units": 927, "data": 776392, "matched_data": 400136}, "categories": {"game": {"code": 2523132, "matched_code": 2520700, "complete_code": 2519832, "functions": 13824, "matched_functions": 13823, "units": 818, "complete_units": 817, "data": 734484, "matched_data": 374312}, "toshi": {"code": 223512, "matched_code": 223512, "complete_code": 223512, "functions": 1848, "matched_functions": 1848, "units": 110, "complete_units": 110, "data": 41908, "matched_data": 25824}}, "out_of_scope_code": 721084, "whole": {"total_code": "3467728", "matched_code": "2744212", "complete_code": "2743344"}, "days": [{"date": "2026-11-26", "code": 2838860, "matched_code": 132648, "complete_code": 9016, "functions": 15774, "matched_functions": 3859, "units": 569, "complete_units": 7, "data": 7424, "matched_data": 5008, "commit": "e35ca4266"}, {"date": "2026-11-27", "code": 2838860, "matched_code": 180628, "complete_code": 41204, "functions": 15774, "matched_functions": 4361, "units": 606, "complete_units": 50, "data": 28968, "matched_data": 22752, "commit": "5fb4c2ff2"}, {"date": "2026-11-28", "code": 2838860, "matched_code": 323152, "complete_code": 172804, "functions": 15774, "matched_functions": 5741, "units": 615, "complete_units": 189, "data": 138536, "matched_data": 34848, "commit": "6cff34f56"}, {"date": "2026-11-29", "code": 2840972, "matched_code": 430988, "complete_code": 195044, "functions": 15787, "matched_functions": 6681, "units": 617, "complete_units": 206, "data": 226948, "matched_data": 44800, "commit": "ec2f7c54d"}, {"date": "2026-11-30", "code": 2840972, "matched_code": 523016, "complete_code": 201908, "functions": 15787, "matched_functions": 7659, "units": 636, "complete_units": 210, "data": 303936, "matched_data": 51868, "commit": "f015e28a7"}, {"date": "2026-12-01", "code": 2840972, "matched_code": 615212, "complete_code": 221296, "functions": 15787, "matched_functions": 8766, "units": 658, "complete_units": 228, "data": 481312, "matched_data": 61076, "commit": "93bfd248e"}, {"date": "2026-12-02", "code": 2840972, "matched_code": 693436, "complete_code": 267972, "functions": 15787, "matched_functions": 9492, "units": 659, "complete_units": 255, "data": 491972, "matched_data": 62348, "commit": "097e3df20"}, {"date": "2026-12-03", "code": 2840972, "matched_code": 892412, "complete_code": 408224, "functions": 15787, "matched_functions": 10728, "units": 728, "complete_units": 355, "data": 517012, "matched_data": 80916, "commit": "7ad9d3a64"}, {"date": "2026-12-04", "code": 2840972, "matched_code": 1023384, "complete_code": 470828, "functions": 15787, "matched_functions": 11553, "units": 748, "complete_units": 385, "data": 536064, "matched_data": 87988, "commit": "7b7479368"}, {"date": "2026-12-05", "code": 2840972, "matched_code": 1119832, "complete_code": 515756, "functions": 15787, "matched_functions": 12175, "units": 765, "complete_units": 401, "data": 544156, "matched_data": 91180, "commit": "da4d5f0e1"}, {"date": "2026-12-06", "code": 2742644, "matched_code": 1232712, "complete_code": 557384, "functions": 15646, "matched_functions": 12655, "units": 766, "complete_units": 421, "data": 550504, "matched_data": 91596, "commit": "cf260a547"}, {"date": "2026-12-07", "code": 2742644, "matched_code": 1411652, "complete_code": 707240, "functions": 15646, "matched_functions": 13137, "units": 770, "complete_units": 467, "data": 561284, "matched_data": 97936, "commit": "136fc8cd2"}, {"date": "2026-12-10", "code": 2742644, "matched_code": 1619276, "complete_code": 918424, "functions": 15646, "matched_functions": 13794, "units": 873, "complete_units": 591, "data": 586596, "matched_data": 113296, "commit": "49f56b414"}, {"date": "2026-12-11", "code": 2742644, "matched_code": 2038572, "complete_code": 948408, "functions": 15646, "matched_functions": 14880, "units": 896, "complete_units": 608, "data": 636496, "matched_data": 129540, "commit": "2ffc63069"}, {"date": "2026-12-12", "code": 2742644, "matched_code": 2131312, "complete_code": 1073572, "functions": 15646, "matched_functions": 15047, "units": 898, "complete_units": 648, "data": 636572, "matched_data": 133168, "commit": "a261439a7"}, {"date": "2026-12-13", "code": 2742644, "matched_code": 2196136, "complete_code": 1122984, "functions": 15646, "matched_functions": 15123, "units": 907, "complete_units": 661, "data": 642136, "matched_data": 138852, "commit": "4fdfc2e15"}, {"date": "2026-12-14", "code": 2742644, "matched_code": 2261904, "complete_code": 1232136, "functions": 15646, "matched_functions": 15192, "units": 907, "complete_units": 681, "data": 642348, "matched_data": 139116, "commit": "7050d0ceb"}, {"date": "2026-12-17", "code": 2742644, "matched_code": 2373100, "complete_code": 1430716, "functions": 15646, "matched_functions": 15326, "units": 907, "complete_units": 733, "data": 740056, "matched_data": 237120, "commit": "9d86ab6a0"}, {"date": "2026-12-18", "code": 2742644, "matched_code": 2431380, "complete_code": 1504112, "functions": 15646, "matched_functions": 15384, "units": 907, "complete_units": 748, "data": 740436, "matched_data": 237832, "commit": "75310da81"}, {"date": "2026-12-19", "code": 2742644, "matched_code": 2502080, "complete_code": 1788272, "functions": 15646, "matched_functions": 15448, "units": 907, "complete_units": 791, "data": 741156, "matched_data": 239008, "commit": "2533a0c39"}, {"date": "2026-12-21", "code": 2742644, "matched_code": 2502080, "complete_code": 1788272, "functions": 15646, "matched_functions": 15448, "units": 907, "complete_units": 791, "data": 741156, "matched_data": 239008, "commit": "54a4a209f"}, {"date": "2026-12-22", "code": 2742644, "matched_code": 2591788, "complete_code": 2060188, "functions": 15646, "matched_functions": 15529, "units": 907, "complete_units": 831, "data": 742172, "matched_data": 365768, "commit": "af42a4df0"}, {"date": "2026-12-23", "code": 2742644, "matched_code": 2634700, "complete_code": 2203588, "functions": 15646, "matched_functions": 15568, "units": 907, "complete_units": 849, "data": 742380, "matched_data": 366044, "commit": "46628a03b"}, {"date": "2026-12-24", "code": 2742644, "matched_code": 2738844, "complete_code": 2731768, "functions": 15646, "matched_functions": 15644, "units": 907, "complete_units": 905, "data": 745700, "matched_data": 371140, "commit": "bf6d0bf62"}, {"date": "2026-12-25", "code": 2746644, "matched_code": 2744212, "complete_code": 2743344, "functions": 15672, "matched_functions": 15671, "units": 928, "complete_units": 927, "data": 776372, "matched_data": 400500, "commit": "efc067781"}, {"date": "2026-12-26", "code": 2746644, "matched_code": 2744212, "complete_code": 2743344, "functions": 15672, "matched_functions": 15671, "units": 928, "complete_units": 927, "data": 776392, "matched_data": 400136, "commit": "00c103557"}], "per_day": [{"date": "2026-11-26", "net": 132648, "Free models": 0, "Paid models": 0, "Claude": 132648}, {"date": "2026-11-27", "net": 47980, "Free models": 0, "Paid models": 0, "Claude": 47980}, {"date": "2026-11-28", "net": 142524, "Free models": 0, "Paid models": 0, "Claude": 142524}, {"date": "2026-11-29", "net": 107836, "Free models": 0, "Paid models": 0, "Claude": 107836}, {"date": "2026-11-30", "net": 92028, "Free models": 0, "Paid models": 0, "Claude": 92028}, {"date": "2026-12-01", "net": 92196, "Free models": 0, "Paid models": 0, "Claude": 92196}, {"date": "2026-12-02", "net": 78224, "Free models": 0, "Paid models": 0, "Claude": 78224}, {"date": "2026-12-03", "net": 198976, "Free models": 0, "Paid models": 0, "Claude": 198976}, {"date": "2026-12-04", "net": 130972, "Free models": 0, "Paid models": 0, "Claude": 130972}, {"date": "2026-12-05", "net": 96448, "Free models": 0, "Paid models": 0, "Claude": 96448}, {"date": "2026-12-06", "net": 112880, "Free models": 0, "Paid models": 0, "Claude": 112880}, {"date": "2026-12-07", "net": 178940, "Free models": 0, "Paid models": 0, "Claude": 178940}, {"date": "2026-12-10", "net": 207624, "Free models": 125308, "Paid models": 12348, "Claude": 69968}, {"date": "2026-12-11", "net": 419296, "Free models": 0, "Paid models": 0, "Claude": 419296}, {"date": "2026-12-12", "net": 92740, "Free models": 0, "Paid models": 0, "Claude": 92740}, {"date": "2026-12-13", "net": 64824, "Free models": 0, "Paid models": 0, "Claude": 64824}, {"date": "2026-12-14", "net": 65768, "Free models": 0, "Paid models": 4608, "Claude": 61160}, {"date": "2026-12-17", "net": 111196, "Free models": 0, "Paid models": 0, "Claude": 111196}, {"date": "2026-12-18", "net": 58280, "Free models": 0, "Paid models": 0, "Claude": 58280}, {"date": "2026-12-19", "net": 70700, "Free models": 0, "Paid models": 33228, "Claude": 37472}, {"date": "2026-12-21", "net": 0, "Free models": 0, "Paid models": 0, "Claude": 0}, {"date": "2026-12-22", "net": 89708, "Free models": 0, "Paid models": 6688, "Claude": 83020}, {"date": "2026-12-23", "net": 42912, "Free models": 0, "Paid models": 15860, "Claude": 27052}, {"date": "2026-12-24", "net": 104144, "Free models": 0, "Paid models": 7704, "Claude": 96440}, {"date": "2026-12-25", "net": 5368, "Free models": 0, "Paid models": 0, "Claude": 5368}, {"date": "2026-12-26", "net": 0, "Free models": 0, "Paid models": 0, "Claude": 0}], "squad": [{"name": "Claude + Nov. unit swarm", "functions": 15191, "bytes": 2538468}, {"name": "muse-ember-1.1 (free)", "functions": 358, "bytes": 125308}, {"name": "gpt-6.3-astra (paid)", "functions": 64, "bytes": 63160}, {"name": "deepseek-v4.1-flash (paid)", "functions": 57, "bytes": 16956}, {"name": "gemini-4-neon (paid)", "functions": 1, "bytes": 320}], "map": [{"band": "0-64 B", "lo": 0, "hi": 64, "functions": 0, "bytes": 0, "counted_later": 0, "never": 0, "tried": 0, "parked": 0, "counted_later_f": 0, "never_f": 0, "tried_f": 0, "parked_f": 0}, {"band": "65-128 B", "lo": 65, "hi": 128, "functions": 0, "bytes": 0, "counted_later": 0, "never": 0, "tried": 0, "parked": 0, "counted_later_f": 0, "never_f": 0, "tried_f": 0, "parked_f": 0}, {"band": "129-256 B", "lo": 129, "hi": 256, "functions": 0, "bytes": 0, "counted_later": 0, "never": 0, "tried": 0, "parked": 0, "counted_later_f": 0, "never_f": 0, "tried_f": 0, "parked_f": 0}, {"band": "257-512 B", "lo": 257, "hi": 512, "functions": 0, "bytes": 0, "counted_later": 0, "never": 0, "tried": 0, "parked": 0, "counted_later_f": 0, "never_f": 0, "tried_f": 0, "parked_f": 0}, {"band": "513-1024 B", "lo": 513, "hi": 1024, "functions": 0, "bytes": 0, "counted_later": 0, "never": 0, "tried": 0, "parked": 0, "counted_later_f": 0, "never_f": 0, "tried_f": 0, "parked_f": 0}, {"band": "1025-2048 B", "lo": 1025, "hi": 2048, "functions": 0, "bytes": 0, "counted_later": 0, "never": 0, "tried": 0, "parked": 0, "counted_later_f": 0, "never_f": 0, "tried_f": 0, "parked_f": 0}, {"band": "2049-4096 B", "lo": 2049, "hi": 4096, "functions": 1, "bytes": 2432, "counted_later": 0, "never": 0, "tried": 0, "parked": 2432, "counted_later_f": 0, "never_f": 0, "tried_f": 0, "parked_f": 1}, {"band": "over 4096 B", "lo": 4097, "hi": 1000000000, "functions": 0, "bytes": 0, "counted_later": 0, "never": 0, "tried": 0, "parked": 0, "counted_later_f": 0, "never_f": 0, "tried_f": 0, "parked_f": 0}], "tokens": [{"date": "2026-11-26", "model": "claude-opus-5-5", "family": "Claude", "input": 3288, "output": 1506551, "cache_read": 392215003, "cache_write": 3193431, "messages": 1600}, {"date": "2026-11-27", "model": "claude-opus-5-5", "family": "Claude", "input": 3560, "output": 1572618, "cache_read": 522487695, "cache_write": 3344596, "messages": 1767}, {"date": "2026-11-28", "model": "claude-opus-5-5", "family": "Claude", "input": 7384, "output": 3231795, "cache_read": 972654734, "cache_write": 6691585, "messages": 3661}, {"date": "2026-11-28", "model": "claude-sonnet-5-5", "family": "Claude", "input": 4, "output": 34, "cache_read": 0, "cache_write": 33225, "messages": 2}, {"date": "2026-11-28", "model": "hy4-flash-free", "family": "Free models", "input": 155597697, "output": 21121482, "cache_read": 7109417216, "cache_write": 0, "messages": 38190}, {"date": "2026-11-29", "model": "beam-free", "family": "Free models", "input": 2430857, "output": 132477, "cache_read": 38990912, "cache_write": 0, "messages": 291}, {"date": "2026-11-29", "model": "claude-opus-5-5", "family": "Claude", "input": 4814, "output": 1571376, "cache_read": 617737886, "cache_write": 3532125, "messages": 2391}, {"date": "2026-11-29", "model": "claude-sonnet-5-5", "family": "Claude", "input": 1152, "output": 427690, "cache_read": 41187945, "cache_write": 2659848, "messages": 576}, {"date": "2026-11-29", "model": "hungerg-free", "family": "Free models", "input": 10376389, "output": 999556, "cache_read": 621114688, "cache_write": 0, "messages": 2659}, {"date": "2026-11-29", "model": "hy4-flash-free", "family": "Free models", "input": 303172804, "output": 24673793, "cache_read": 12276819456, "cache_write": 0, "messages": 48013}, {"date": "2026-11-29", "model": "iceman-contributor-free", "family": "Free models", "input": 9284693, "output": 2754050, "cache_read": 443044900, "cache_write": 0, "messages": 10822}, {"date": "2026-11-30", "model": "beam-free", "family": "Free models", "input": 43686483, "output": 1582490, "cache_read": 290616192, "cache_write": 0, "messages": 5131}, {"date": "2026-11-30", "model": "claude-opus-5-5", "family": "Claude", "input": 6054, "output": 1917659, "cache_read": 780047969, "cache_write": 5284312, "messages": 2929}, {"date": "2026-11-30", "model": "claude-sonnet-5-5", "family": "Claude", "input": 4692, "output": 1627955, "cache_read": 170321844, "cache_write": 10462106, "messages": 2346}, {"date": "2026-11-30", "model": "hungerg-free", "family": "Free models", "input": 1816950, "output": 35358, "cache_read": 46881344, "cache_write": 0, "messages": 204}, {"date": "2026-11-30", "model": "hy4-flash-free", "family": "Free models", "input": 246662553, "output": 10617784, "cache_read": 8355673600, "cache_write": 0, "messages": 22089}, {"date": "2026-11-30", "model": "iceman-contributor-free", "family": "Free models", "input": 18894077, "output": 4113919, "cache_read": 580502342, "cache_write": 0, "messages": 8002}, {"date": "2026-12-01", "model": "beam-free", "family": "Free models", "input": 191236, "output": 106, "cache_read": 0, "cache_write": 0, "messages": 36}, {"date": "2026-12-01", "model": "claude-opus-5-5", "family": "Claude", "input": 8424, "output": 3124795, "cache_read": 1094745205, "cache_write": 7727559, "messages": 4198}, {"date": "2026-12-01", "model": "claude-sonnet-5-5", "family": "Claude", "input": 940, "output": 485756, "cache_read": 74191163, "cache_write": 1918434, "messages": 470}, {"date": "2026-12-01", "model": "iceman-contributor-free", "family": "Free models", "input": 140139, "output": 274, "cache_read": 0, "cache_write": 0, "messages": 65}, {"date": "2026-12-02", "model": "claude-opus-5-5", "family": "Claude", "input": 2878, "output": 941399, "cache_read": 368433569, "cache_write": 3179590, "messages": 1377}, {"date": "2026-12-02", "model": "claude-sonnet-5-5", "family": "Claude", "input": 7580, "output": 3394456, "cache_read": 919617716, "cache_write": 13466932, "messages": 3761}, {"date": "2026-12-03", "model": "claude-opus-5-5", "family": "Claude", "input": 13162, "output": 4352439, "cache_read": 1689216799, "cache_write": 11143142, "messages": 6513}, {"date": "2026-12-03", "model": "claude-sonnet-5-5", "family": "Claude", "input": 9494, "output": 4810019, "cache_read": 1187218613, "cache_write": 12719477, "messages": 4742}, {"date": "2026-12-04", "model": "claude-opus-5-5", "family": "Claude", "input": 10890, "output": 4010766, "cache_read": 1391811092, "cache_write": 10223084, "messages": 5443}, {"date": "2026-12-05", "model": "claude-opus-5-5", "family": "Claude", "input": 10526, "output": 3990521, "cache_read": 1364757241, "cache_write": 9006888, "messages": 5218}, {"date": "2026-12-05", "model": "claude-sonnet-5-5", "family": "Claude", "input": 2, "output": 17, "cache_read": 0, "cache_write": 15629, "messages": 1}, {"date": "2026-12-06", "model": "claude-opus-5-5", "family": "Claude", "input": 13368, "output": 4998479, "cache_read": 1746010655, "cache_write": 11831112, "messages": 6682}, {"date": "2026-12-07", "model": "claude-opus-5-5", "family": "Claude", "input": 16136, "output": 6022710, "cache_read": 2074859050, "cache_write": 13617219, "messages": 8068}, {"date": "2026-12-10", "model": "claude-opus-5-5", "family": "Claude", "input": 7090, "output": 2253730, "cache_read": 903825991, "cache_write": 5115640, "messages": 3522}, {"date": "2026-12-10", "model": "claude-sonnet-5-5", "family": "Claude", "input": 2, "output": 18, "cache_read": 0, "cache_write": 16125, "messages": 1}, {"date": "2026-12-10", "model": "deepseek-v4.1-flash", "family": "Paid models", "input": 17401685, "output": 9111940, "cache_read": 671145472, "cache_write": 0, "messages": 7405}, {"date": "2026-12-10", "model": "muse-ember-1.1-free", "family": "Free models", "input": 41957620, "output": 16044596, "cache_read": 1677352704, "cache_write": 0, "messages": 20399}, {"date": "2026-12-10", "model": "subq-savant-1.4-free", "family": "Free models", "input": 1136218, "output": 206670, "cache_read": 17731200, "cache_write": 0, "messages": 207}, {"date": "2026-12-11", "model": "claude-opus-5-5", "family": "Claude", "input": 8930, "output": 2632981, "cache_read": 1141276367, "cache_write": 6395889, "messages": 4429}, {"date": "2026-12-11", "model": "claude-sonnet-5-5", "family": "Claude", "input": 2, "output": 14, "cache_read": 0, "cache_write": 16330, "messages": 1}, {"date": "2026-12-12", "model": "claude-opus-5-5", "family": "Claude", "input": 9376, "output": 2910236, "cache_read": 1183012442, "cache_write": 7742292, "messages": 4661}, {"date": "2026-12-12", "model": "claude-sonnet-5-5", "family": "Claude", "input": 4, "output": 29, "cache_read": 0, "cache_write": 34990, "messages": 2}, {"date": "2026-12-13", "model": "claude-opus-5-5", "family": "Claude", "input": 6236, "output": 1856586, "cache_read": 778510510, "cache_write": 4446882, "messages": 3112}, {"date": "2026-12-13", "model": "claude-sonnet-5-5", "family": "Claude", "input": 2, "output": 15, "cache_read": 0, "cache_write": 17701, "messages": 1}, {"date": "2026-12-14", "model": "claude-opus-5-5", "family": "Claude", "input": 8540, "output": 2711460, "cache_read": 1076603076, "cache_write": 6053230, "messages": 4268}, {"date": "2026-12-14", "model": "deepseek-v4.1-flash", "family": "Paid models", "input": 818666, "output": 309200, "cache_read": 29366016, "cache_write": 0, "messages": 366}, {"date": "2026-12-17", "model": "claude-opus-5-5", "family": "Claude", "input": 17228, "output": 7561940, "cache_read": 2218665269, "cache_write": 15704662, "messages": 8605}, {"date": "2026-12-18", "model": "claude-opus-5-5", "family": "Claude", "input": 13274, "output": 5380575, "cache_read": 1724425964, "cache_write": 12298323, "messages": 6628}, {"date": "2026-12-19", "model": "claude-opus-5-5", "family": "Claude", "input": 7560, "output": 2884803, "cache_read": 974232819, "cache_write": 6788782, "messages": 3775}, {"date": "2026-12-22", "model": "claude-opus-5-6", "family": "Claude", "input": 1562, "output": 1032622, "cache_read": 384328790, "cache_write": 2886448, "messages": 769}, {"date": "2026-12-23", "model": "claude-opus-5-6", "family": "Claude", "input": 940, "output": 603102, "cache_read": 207031329, "cache_write": 1654096, "messages": 460}, {"date": "2026-12-24", "model": "claude-opus-5-6", "family": "Claude", "input": 3134, "output": 2530099, "cache_read": 809911727, "cache_write": 7238905, "messages": 1556}, {"date": "2026-12-25", "model": "claude-opus-5-6", "family": "Claude", "input": 1722, "output": 1193146, "cache_read": 383965454, "cache_write": 4796002, "messages": 835}, {"date": "2026-12-26", "model": "claude-opus-5-6", "family": "Claude", "input": 186, "output": 113766, "cache_read": 30236696, "cache_write": 566389, "messages": 86}], "log": [{"date": "2026-12-26", "text": "All 1,312 game texts get Blue Tongue's own names from `Data/Locale/enumMap.trb`, GX call arguments use Nintendo's enum names, and Bink and OPCODE structures get their libraries' own field names."}, {"date": "2026-12-26", "text": "`TVector4`, `TMatrix44`, `TPlane` and `TModelLOD` are 16-byte aligned, removing 392 made-up padding gaps; enemy tuning structs and model vertex counts are named from the disc data."}, {"date": "2026-12-25", "text": "The PS2 version of the game becomes a second witness (tools/ps2). ASmokeParticles links with a marked guess for code nothing uses; one function is left, RenderWithSkin."}, {"date": "2026-12-25", "text": "Real names from another Blue Tongue game: The Polar Express (PC) prints the cutscene commands by name, and Unite uses the same ones (Spawn, Goto, WaitForEvent, PlayAnim...)."}, {"date": "2026-12-25", "text": "The names are nearly complete: 1,600 more class variables, 330 classes, 430 globals and the C math library (newlib's libm). Left: 155 functions, 24 classes and 879 variables whose code doesn't show what they are."}, {"date": "2026-12-25", "text": "The game's own code in main.dol matches too: 26 C functions (start-up, disc error text, video set-up) that were counted as Nintendo's library."}, {"date": "2026-12-25", "text": "The game's data comes from the source too: 792 variables that were only declared now start with their values in the right file, and 18 more of the original's files are recovered, 17 of them without code."}, {"date": "2026-12-24", "text": "AGUIDisplayContext, TSkeleton, TString and AAnimatableObject link: 9 functions of the game and the engine are left."}, {"date": "2026-12-24", "text": "Nearly every function has a name: 15,405 of the game's and engine's 15,646 (9,486 before)."}, {"date": "2026-12-24", "text": "Two thirds of the class variables have a name: 6,238 of 9,377, plus 520 classes and 200 source files. The game's tuning tables each have their own class, and 608 globals (470 shared strings) have names."}, {"date": "2026-12-24", "text": "The engine is done: all 109 Toshi files link from source. Eight functions open since the first weeks match (tools/manyvar.py tries thousands of versions in seconds); 2 functions of the game are left."}, {"date": "2026-12-24", "text": "900 files linked from source."}, {"date": "2026-12-22", "text": "The game turns out to be compiled with debug info (`-g`): four long-stuck functions match, none break."}, {"date": "2026-12-22", "text": "800 files linked from source."}, {"date": "2026-12-19", "text": "Astra (Codex, gpt-6.3-astra) retries functions Claude passed up, one batch at a time; Claude reviews and lands."}, {"date": "2026-12-19", "text": "90% of in-scope code matches."}, {"date": "2026-12-17", "text": "700 files linked from source."}, {"date": "2026-12-13", "text": "80% of in-scope code matches."}, {"date": "2026-12-11", "text": "Work list, attempts log, model tests and this dashboard."}, {"date": "2026-12-11", "text": "60% of in-scope code matches."}, {"date": "2026-12-11", "text": "70% of in-scope code matches."}, {"date": "2026-12-11", "text": "600 files linked from source."}, {"date": "2026-12-10", "text": "Function swarm: muse-ember-1.1 (free) on small functions, DeepSeek v4.1 Flash on leftovers."}, {"date": "2026-12-10", "text": "500 files linked from source."}, {"date": "2026-12-07", "text": "50% of in-scope code matches."}, {"date": "2026-12-06", "text": "40% of in-scope code matches."}, {"date": "2026-12-05", "text": "400 files linked from source."}, {"date": "2026-12-04", "text": "The last generated class stub is replaced with real source."}, {"date": "2026-12-03", "text": "30% of in-scope code matches."}, {"date": "2026-12-03", "text": "300 files linked from source."}, {"date": "2026-12-01", "text": "Unit swarm stops (free models retired or rate-limited); Claude finishes its jobs."}, {"date": "2026-12-01", "text": "20% of in-scope code matches."}, {"date": "2026-11-29", "text": "200 files linked from source."}, {"date": "2026-11-28", "text": "Unit swarm starts: free models write whole units, Claude reviews and lands."}, {"date": "2026-11-28", "text": "10% of in-scope code matches."}, {"date": "2026-11-28", "text": "100 files linked from source."}, {"date": "2026-11-26", "text": "Build set up: main.dol and vmtext.bin rebuild byte-identical from split objects."}], "items": [{"group": "P", "score": 0, "unit": "game/ASkinRender", "name": "RenderWithSkin__14AModelLightingP15ASkinRenderData", "size": 2432, "ndiff": 2, "next": "-", "tried": ["claude", "gpt-6.3-astra"], "note": "PS2 version (0x170140): next material and its texture are two variables (t1, v0), so the shared void * that matches isn't the original", "why": null}], "attempts": {"rows": 3897, "functions": 1182}};
+const $ = (s) => document.querySelector(s);
+const NS = "http://www.w3.org/2000/svg";
+const css = (v) => getComputedStyle(document.querySelector(".viz-root")).getPropertyValue(v).trim();
+const fmt = (n) => n.toLocaleString("en-US");
+const compact = (n) => Math.abs(n) >= 1e9 ? (n / 1e9).toFixed(1) + "B" : Math.abs(n) >= 1e6 ? (n / 1e6).toFixed(1) + "M"
+  : Math.abs(n) >= 1e4 ? Math.round(n / 1e3) + "K" : Math.abs(n) >= 1e3 ? (n / 1e3).toFixed(1) + "K" : String(Math.round(n));
+const kb = (n) => n >= 1e6 ? (n / 1e6).toFixed(2) + " MB" : (n / 1e3).toFixed(1) + " KB";
+const pct = (a, b) => b ? (100 * a / b) : 0;
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+function el(tag, attrs = {}, parent) {
+  const e = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+const tip = $("#tip");
+function showTip(ev, html) {
+  tip.innerHTML = html; tip.style.display = "block";
+  const w = tip.offsetWidth, h = tip.offsetHeight;
+  let x = ev.clientX + 14, y = ev.clientY + 14;
+  if (x + w > innerWidth - 8) x = ev.clientX - w - 14;
+  if (y + h > innerHeight - 8) y = ev.clientY - h - 14;
+  tip.style.left = x + "px"; tip.style.top = y + "px";
+}
+const hideTip = () => { tip.style.display = "none"; };
+function niceStep(v) {
+  const p = Math.pow(10, Math.floor(Math.log10(v))), m = v / p;
+  return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 2.5 ? 2.5 : m <= 5 ? 5 : 10) * p;
+}
+function niceMax(v, ticks = 4) { return v <= 0 ? ticks : niceStep(v / ticks) * ticks; }
+function legend(parent, series) {
+  if (series.length < 2) return;
+  const d = document.createElement("div"); d.className = "legend";
+  for (const s of series) { const sp = document.createElement("span"); sp.style.setProperty("--c", css(s.color)); sp.textContent = s.name; d.appendChild(sp); }
+  parent.appendChild(d);
+}
+function tableView(parent, head, rows) {
+  const det = document.createElement("details");
+  det.innerHTML = "<summary>Table view</summary>";
+  const t = document.createElement("table");
+  t.innerHTML = "<tr>" + head.map((h, i) => `<th class="${i ? "n" : ""}">${esc(h)}</th>`).join("") + "</tr>" +
+    rows.map((r) => "<tr>" + r.map((c, i) => `<td class="${i ? "n" : ""}">${esc(c)}</td>`).join("") + "</tr>").join("");
+  det.appendChild(t); parent.appendChild(det);
+}
+function axisY(svg, x0, x1, y0, y1, max, ticks = 4, f = compact) {
+  for (let i = 0; i <= ticks; i++) {
+    const v = max * i / ticks, y = y0 - (y0 - y1) * i / ticks;
+    el("line", {x1: x0, x2: x1, y1: y, y2: y, stroke: i ? css("--grid") : css("--axis"), "stroke-width": 1}, svg);
+    const t = el("text", {x: x0 - 6, y: y + 4, "text-anchor": "end"}, svg); t.textContent = f(v);
+  }
+}
+function dateLabel(d) { const [y, m, dd] = d.split("-"); return `${["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][+m - 1]} ${+dd}`; }
+
+// Line chart: series [{name, color, values}], x labels = dates
+function lineChart(host, dates, series, yfmt = compact) {
+  if (!dates.length) { host.textContent = "No history yet."; return; }
+  legend(host, series);
+  const W = 520, H = 230, L = 48, R = 70, T = 10, B = 26;
+  const svg = el("svg", {viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": series.map((s) => s.name).join(", ")});
+  host.appendChild(svg);
+  const max = niceMax(Math.max(1, ...series.flatMap((s) => s.values)));
+  axisY(svg, L, W - R, H - B, T, max, 4, yfmt);
+  const n = dates.length, day = (d) => Date.parse(d + "T12:00:00Z") / 864e5, d0 = day(dates[0]), span = Math.max(1, day(dates[n - 1]) - d0);
+  const X = (i) => L + (W - L - R) * (day(dates[i]) - d0) / span, Y = (v) => H - B - (H - B - T) * v / max;
+  let lastX = -1e9;
+  for (let i = n - 1; i >= 0; i--) { if (lastX - X(i) >= 56) { const t = el("text", {x: X(i), y: H - 8, "text-anchor": "middle"}, svg); t.textContent = dateLabel(dates[i]); lastX = X(i); } else if (i === n - 1) { const t = el("text", {x: X(i), y: H - 8, "text-anchor": "middle"}, svg); t.textContent = dateLabel(dates[i]); lastX = X(i); } }
+  for (const s of series) {
+    el("path", {d: s.values.map((v, i) => `${i ? "L" : "M"}${X(i)},${Y(v)}`).join(""), fill: "none", stroke: css(s.color),
+      "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round"}, svg);
+    const li = n - 1;
+    el("circle", {cx: X(li), cy: Y(s.values[li]), r: 4, fill: css(s.color), stroke: css("--surface-1"), "stroke-width": 2}, svg);
+  }
+  // end labels, nudged apart only if far enough; otherwise the legend carries identity
+  const ends = series.map((s) => ({y: Y(s.values[n - 1]), v: s.values[n - 1]})).sort((a, b) => a.y - b.y);
+  ends.forEach((e, i) => { if (i === 0 || e.y - ends[i - 1].y > 14) { const t = el("text", {x: X(n - 1) + 8, y: e.y + 4, class: "lbl"}, svg); t.textContent = yfmt(e.v); } });
+  const cross = el("line", {y1: T, y2: H - B, stroke: css("--axis"), "stroke-width": 1, visibility: "hidden"}, svg);
+  const hit = el("rect", {x: L, y: T, width: W - L - R, height: H - B - T, fill: "transparent"}, svg);
+  hit.addEventListener("mousemove", (ev) => {
+    const r = svg.getBoundingClientRect(), px = (ev.clientX - r.left) * W / r.width;
+    let i = 0; for (let k = 1; k < n; k++) if (Math.abs(X(k) - px) < Math.abs(X(i) - px)) i = k;
+    cross.setAttribute("x1", X(i)); cross.setAttribute("x2", X(i)); cross.setAttribute("visibility", "visible");
+    showTip(ev, `<b>${dates[i]}</b>` + series.map((s) => `<div class="row" style="--c:${css(s.color)}"><span>${esc(s.name)}</span><span>${fmt(s.values[i])}</span></div>`).join(""));
+  });
+  hit.addEventListener("mouseleave", () => { cross.setAttribute("visibility", "hidden"); hideTip(); });
+}
+
+// Stacked columns: categories (dates), series [{name, color, values}]
+function stackedColumns(host, cats, series, yfmt = compact, tipExtra = () => "") {
+  legend(host, series);
+  const W = 1040, H = 230, L = 52, R = 12, T = 10, B = 26;
+  const svg = el("svg", {viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "stacked columns: " + series.map((s) => s.name).join(", ")});
+  host.appendChild(svg);
+  const totals = cats.map((_, i) => series.reduce((a, s) => a + Math.max(0, s.values[i]), 0));
+  const max = niceMax(Math.max(1, ...totals));
+  axisY(svg, L, W - R, H - B, T, max, 4, yfmt);
+  const band = (W - L - R) / Math.max(1, cats.length), bw = Math.min(24, band * 0.6);
+  const Y = (v) => (H - B - T) * v / max;
+  const step = Math.max(1, Math.ceil(cats.length / 14));
+  cats.forEach((c, i) => {
+    const cx = L + band * (i + 0.5);
+    if (i % step === 0 || i === cats.length - 1) { const t = el("text", {x: cx, y: H - 8, "text-anchor": "middle"}, svg); t.textContent = dateLabel(c); }
+    let y = H - B;
+    const segs = series.map((s) => ({s, v: Math.max(0, s.values[i])})).filter((x) => x.v > 0);
+    segs.forEach((x, k) => {
+      const h = Y(x.v), top = k === segs.length - 1;
+      const gap = k > 0 ? 2 : 0, hh = Math.max(0, h - gap);
+      const yTop = y - h;
+      if (top && hh > 4) {
+        el("path", {d: `M${cx - bw / 2},${y - gap} V${yTop + 4} Q${cx - bw / 2},${yTop} ${cx - bw / 2 + 4},${yTop} H${cx + bw / 2 - 4} Q${cx + bw / 2},${yTop} ${cx + bw / 2},${yTop + 4} V${y - gap} Z`, fill: css(x.s.color)}, svg);
+      } else if (hh > 0) {
+        el("rect", {x: cx - bw / 2, y: yTop, width: bw, height: hh, fill: css(x.s.color)}, svg);
+      }
+      y -= h;
+    });
+    const hit = el("rect", {x: cx - band / 2, y: T, width: band, height: H - B - T, fill: "transparent"}, svg);
+    hit.addEventListener("mousemove", (ev) => showTip(ev, `<b>${c}</b>` + series.map((s) => `<div class="row" style="--c:${css(s.color)}"><span>${esc(s.name)}</span><span>${fmt(s.values[i])}</span></div>`).join("") + tipExtra(i)));
+    hit.addEventListener("mouseleave", hideTip);
+  });
+}
+
+// Horizontal stacked bars: rows [{label, parts:[values per series]}]
+function hbars(host, rows, series, vfmt = (v) => kb(v), tipRow = null) {
+  legend(host, series);
+  const rowH = 34, W = 1040, L = 210, R = 110, T = 4;
+  const H = T + rows.length * rowH;
+  const svg = el("svg", {viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "horizontal bars"});
+  host.appendChild(svg);
+  const max = Math.max(1, ...rows.map((r) => r.parts.reduce((a, b) => a + b, 0)));
+  rows.forEach((r, i) => {
+    const y = T + i * rowH + (rowH - 20) / 2;
+    const t = el("text", {x: L - 10, y: y + 14, "text-anchor": "end", class: "lbl"}, svg); t.textContent = r.label;
+    let x = L;
+    const segs = r.parts.map((v, k) => ({v, k})).filter((s) => s.v > 0);
+    segs.forEach((s, j) => {
+      const w = (W - L - R) * s.v / max, last = j === segs.length - 1, gap = j > 0 ? 2 : 0;
+      const ww = Math.max(0.5, w - gap), x0 = x + gap;
+      if (last && ww > 4) {
+        el("path", {d: `M${x0},${y} H${x0 + ww - 4} Q${x0 + ww},${y} ${x0 + ww},${y + 4} V${y + 16} Q${x0 + ww},${y + 20} ${x0 + ww - 4},${y + 20} H${x0} Z`, fill: css(series[s.k].color)}, svg);
+      } else {
+        el("rect", {x: x0, y, width: ww, height: 20, fill: css(series[s.k].color)}, svg);
+      }
+      x += w;
+    });
+    const tot = r.parts.reduce((a, b) => a + b, 0);
+    const vt = el("text", {x: x + 8, y: y + 14, class: "lbl"}, svg); vt.textContent = vfmt(tot);
+    const hit = el("rect", {x: 0, y: T + i * rowH, width: W, height: rowH, fill: "transparent"}, svg);
+    hit.addEventListener("mousemove", (ev) => showTip(ev, `<b>${esc(r.label)}</b>` + series.map((s, k) => `<div class="row" style="--c:${css(s.color)}"><span>${esc(s.name)}</span><span>${(tipRow ? tipRow(r, k) : vfmt(r.parts[k]))}</span></div>`).join("")));
+    hit.addEventListener("mouseleave", hideTip);
+  });
+}
+
+function render() {
+  for (const id of ["#tiles", "#c-bytes", "#c-funcs", "#c-perday", "#c-squad", "#c-map", "#c-tokens", "#t-tokens"]) $(id).innerHTML = "";
+  // the day to compare with: the latest recorded day that isn't this build's own commit
+  const T = D.total, days = D.days, headHash = D.head.split(" ")[0];
+  const prevs = days.filter((d) => !headHash.startsWith(d.commit) && !d.commit.startsWith(headHash));
+  const prev = prevs.length ? prevs[prevs.length - 1] : null;
+  $("#headline").textContent = `Source that compiles with SN ProDG (GCC 2.95) to the retail main.dol and vmtext.bin, byte for byte. Built ${D.generated} at ${D.head}${D.clean ? "" : ` (not a clean build of main: ${D.not_recorded}; not added to the trend)`}.`;
+  const tiles = [
+    {hero: true, label: "In-scope code matched", value: pct(T.matched_code, T.code).toFixed(1) + "%", sub: `${kb(T.matched_code)} of ${kb(T.code)}`, d: prev && (pct(T.matched_code, T.code) - pct(prev.matched_code, prev.code)), du: " pts"},
+    {label: "Functions matched", value: fmt(T.matched_functions), sub: `of ${fmt(T.functions)}`, d: prev && T.matched_functions - prev.matched_functions},
+    {label: "Files linked", value: fmt(T.complete_units), sub: `of ${fmt(T.units)}`, d: prev && T.complete_units - prev.complete_units},
+    {label: "Code in finished files", value: pct(T.complete_code, T.code).toFixed(1) + "%", sub: kb(T.complete_code), d: prev && (pct(T.complete_code, T.code) - pct(prev.complete_code, prev.code)), du: " pts"},
+    {label: "Data matched", value: pct(T.matched_data, T.data).toFixed(1) + "%", sub: `${kb(T.matched_data)} of ${kb(T.data)}`},
+  ];
+  for (const t of tiles) {
+    const d = document.createElement("div"); d.className = "tile" + (t.hero ? " hero" : "");
+    let delta = "";
+    if (t.d != null && prev) {
+      const v = typeof t.d === "number" ? t.d : 0, s = (v > 0 ? "+" : "") + (t.du ? v.toFixed(1) : fmt(v)) + (t.du || "");
+      delta = `<div class="delta ${v > 0 ? "up" : v < 0 ? "down" : ""}">${v > 0 ? "▲" : v < 0 ? "▼" : ""} ${s} since ${dateLabel(prev.date)}</div>`;
+    }
+    d.innerHTML = `<div class="label">${t.label}</div><div class="value">${t.value}</div><div class="muted">${t.sub}</div>${delta}`;
+    if (t.hero) {
+      const m = document.createElement("div"); m.className = "meter";
+      m.innerHTML = `<i style="width:${pct(T.complete_code, T.code)}%;background:${css("--s1")}"></i><i style="width:${pct(T.matched_code - T.complete_code, T.code)}%;background:${css("--s1")};opacity:.45"></i>`;
+      m.title = "Dark: finished files. Light: matched functions in unfinished files.";
+      d.appendChild(m);
+    }
+    $("#tiles").appendChild(d);
+  }
+  const g = D.categories.game || {}, t = D.categories.toshi || {};
+  $("#scope").textContent = `In scope: the game (${pct(g.matched_code, g.code).toFixed(1)}% of ${kb(g.code)}) and the Toshi engine (${pct(t.matched_code, t.code).toFixed(1)}% of ${kb(t.code)}). Out of scope and left as original bytes: Nintendo's SDK, libsn, FMOD, Bink, OPCODE/Ice and the C runtime (${kb(D.out_of_scope_code)}). A function counts once objdiff's strict mode says it is byte-identical, every call and data target included.`;
+
+  const dates = days.map((d) => d.date);
+  lineChart($("#c-bytes"), dates, [
+    {name: "Matched code", color: "--s1", values: days.map((d) => d.matched_code)},
+    {name: "Finished files", color: "--s2", values: days.map((d) => d.complete_code)}]);
+  lineChart($("#c-funcs"), dates, [{name: "Functions matched", color: "--s1", values: days.map((d) => d.matched_functions)}], (v) => fmt(Math.round(v)));
+  const fam = [{name: "Claude", color: "--s1"}, {name: "Free models", color: "--s2"}, {name: "Paid models", color: "--s3"}];
+  const pd = D.per_day.slice(1);
+  stackedColumns($("#c-perday"), pd.map((d) => d.date), fam.map((f) => ({...f, values: pd.map((d) => d[f.name])})), compact,
+    (i) => `<div class="row"><span style="--c:transparent">Net change</span><span>${fmt(pd[i].net)}</span></div>`);
+  tableView($("#c-perday"), ["Date", "Matched code", "Finished files", "Functions", "Files linked", "Net new bytes", "Claude", "Free models", "Paid models"],
+    days.map((d, i) => [d.date, fmt(d.matched_code), fmt(d.complete_code), fmt(d.matched_functions), fmt(d.complete_units), fmt(D.per_day[i].net), fmt(D.per_day[i].Claude), fmt(D.per_day[i]["Free models"]), fmt(D.per_day[i]["Paid models"])]));
+
+  const sq = D.squad, sqTotal = sq.reduce((a, s) => a + s.bytes, 0);
+  $("#squad-sub").textContent = `${fmt(sq.reduce((a, s) => a + s.functions, 0))} matched functions, ${kb(sqTotal)}. Swarm models are credited from the attempts log; everything else is Claude's, including the November unit swarm, whose commits don't name the model.`;
+  hbars($("#c-squad"), sq.map((s) => ({label: s.name, parts: [s.bytes]})), [{name: "Matched code", color: "--s1"}],
+    (v) => kb(v) + ` (${pct(v, sqTotal).toFixed(1)}%)`);
+  tableView($("#c-squad"), ["Contributor", "Functions", "Bytes", "Share"], sq.map((s) => [s.name, fmt(s.functions), fmt(s.bytes), pct(s.bytes, sqTotal).toFixed(1) + "%"]));
+
+  const ms = [{name: "Matches, not counted yet", color: "--s1", k: "counted_later"}, {name: "Never tried", color: "--s2", k: "never"},
+              {name: "Tried, still open", color: "--s3", k: "tried"}, {name: "Parked", color: "--s4", k: "parked"}];
+  hbars($("#c-map"), D.map.map((b) => ({label: b.band, parts: ms.map((m) => b[m.k]), b})), ms, (v) => kb(v),
+    (r, k) => `${kb(r.parts[k])}, ${fmt(r.b[ms[k].k + "_f"])} fns`);
+  const left = D.map.reduce((a, b) => a + b.bytes, 0);
+  tableView($("#c-map"), ["Size band", "Functions", "Bytes", "Share of bytes", ...ms.map((m) => m.name)],
+    D.map.map((b) => [b.band, fmt(b.functions), fmt(b.bytes), pct(b.bytes, left).toFixed(1) + "%", ...ms.map((m) => `${fmt(b[m.k])} (${b[m.k + "_f"]})`)]));
+
+  const tdates = [...new Set(D.tokens.map((r) => r.date))].sort();
+  const tsum = (r) => r.input + r.output + r.cache_read + r.cache_write;
+  stackedColumns($("#c-tokens"), tdates, fam.map((f) => ({...f, values: tdates.map((d) => D.tokens.filter((r) => r.date === d && r.family === f.name).reduce((a, r) => a + tsum(r), 0))})));
+  const byModel = {};
+  for (const r of D.tokens) { const m = byModel[r.model] ||= {model: r.model, family: r.family, input: 0, output: 0, cache_read: 0, cache_write: 0, messages: 0}; for (const k of ["input", "output", "cache_read", "cache_write", "messages"]) m[k] += r[k]; }
+  const mrows = Object.values(byModel).sort((a, b) => (b.input + b.output + b.cache_read + b.cache_write) - (a.input + a.output + a.cache_read + a.cache_write));
+  const tt = document.createElement("table");
+  tt.innerHTML = `<tr><th>Model</th><th>Group</th><th class="n">Replies</th><th class="n">Input</th><th class="n">Output</th><th class="n">Cache read</th><th class="n">Cache write</th><th class="n">Total</th><th class="n">Cached share</th></tr>` +
+    mrows.map((m) => `<tr><td>${esc(m.model)}</td><td>${esc(m.family)}</td><td class="n">${fmt(m.messages)}</td><td class="n">${compact(m.input)}</td><td class="n">${compact(m.output)}</td><td class="n">${compact(m.cache_read)}</td><td class="n">${compact(m.cache_write)}</td><td class="n">${compact(m.input + m.output + m.cache_read + m.cache_write)}</td><td class="n">${pct(m.cache_read, m.input + m.cache_read + m.cache_write).toFixed(0)}%</td></tr>`).join("");
+  $("#t-tokens").appendChild(tt);
+
+  $("#log-list").innerHTML = D.log.map((e) => `<li><time>${e.date}</time><span>${esc(e.text)}</span></li>`).join("");
+  $("#foot").textContent = `Attempts log: ${fmt(D.attempts.rows)} tries on ${fmt(D.attempts.functions)} functions. Generated by tools/dashboard.py.`;
+}
+
+// Work list
+const GROUPS = {A: "Ready to link", B: "Matches, not counted", C: "Near miss", D: "Rewrite", E: "Not written", P: "Parked"};
+let curGroup = "A";
+function renderGroups() {
+  const box = $("#groups"); box.innerHTML = "";
+  for (const [g, name] of Object.entries(GROUPS)) {
+    const its = D.items.filter((i) => i.group === g);
+    const b = document.createElement("button"); b.type = "button"; b.setAttribute("aria-pressed", g === curGroup);
+    b.innerHTML = `<small>${g} · ${name}</small><b>${fmt(its.length)}</b><small>${kb(its.reduce((a, i) => a + (i.size || 0), 0))}</small>`;
+    b.onclick = () => { curGroup = g; renderGroups(); renderWork(); };
+    box.appendChild(b);
+  }
+}
+function renderWork() {
+  const q = $("#q").value.toLowerCase(), who = $("#who").value;
+  let its = D.items.filter((i) => i.group === curGroup && (!q || (i.unit + " " + i.name).toLowerCase().includes(q)) && (!who || i.next === who));
+  const shown = its.slice(0, 300);
+  const t = document.createElement("table");
+  t.innerHTML = `<tr><th class="n">Score</th><th>Unit</th><th>Function</th><th class="n">Bytes</th><th class="n">Differ</th><th>Next</th><th>Tried by</th><th>Note</th></tr>` +
+    shown.map((i) => `<tr><td class="n">${i.score}</td><td>${esc(i.unit)}</td><td class="fn">${esc(i.name)}</td><td class="n">${fmt(i.size || 0)}</td><td class="n">${i.ndiff ?? ""}</td><td>${esc(i.next || "")}</td><td>${esc((i.tried || []).join(", "))}</td><td>${esc(i.note || i.why || "")}</td></tr>`).join("");
+  const host = $("#work-table"); host.innerHTML = "";
+  host.appendChild(t);
+  if (its.length > shown.length) { const p = document.createElement("p"); p.className = "muted"; p.textContent = `Showing ${shown.length} of ${its.length}; filter to see the rest.`; host.appendChild(p); }
+}
+$("#q").addEventListener("input", renderWork);
+$("#who").addEventListener("change", renderWork);
+$("#theme").addEventListener("click", () => {
+  const r = document.documentElement, dark = r.dataset.theme ? r.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+  r.dataset.theme = dark ? "light" : "dark"; render();
+});
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", render);
+render(); renderGroups(); renderWork();
+</script>
+</body>
+</html>
