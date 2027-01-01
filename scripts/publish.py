@@ -23,6 +23,8 @@ HUB_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(HUB_ROOT / "scripts"))
 import chromehounds_dashboard  # noqa: E402
 import chromehounds_map  # noqa: E402
+import prototype_dashboard  # noqa: E402
+import prototype_map  # noqa: E402
 import rlh_dashboard  # noqa: E402
 
 PACIFIC = "America/Los_Angeles"
@@ -89,6 +91,21 @@ PROJECTS = [
         "report_json": Path("/root/projects/chromehounds-decomp/build/534507D4/report.json"),
         "splits_txt": Path("/root/projects/chromehounds-decomp/config/534507D4/splits.txt"),
         "kind": "chromehounds",
+    },
+    {
+        "slug": "prototype",
+        "name": "Prototype",
+        "platform": "PC (Win32)",
+        "serial": "Steam 19788432",
+        "compiler": "MSVC 14.00.50727.762 (VC++ 2005 SP1)",
+        "description": "Matching C++03 decompilation of Prototype (Radical Entertainment; prototypeenginef.dll gameplay, Pure3D & Scaleform).",
+        "repo_slug": "",
+        "repo_url": "",
+        "repo_dir": Path("/root/projects/decomps/prototype_one"),
+        "report_json": Path("/root/projects/decomps/prototype_one/build/pc/report.json"),
+        "candidates_csv": Path("/root/projects/decomps/prototype_one/build/pc/candidates.csv"),
+        "objects_json": Path("/root/projects/decomps/prototype_one/config/pc/objects.json"),
+        "kind": "prototype",
     },
 ]
 
@@ -209,14 +226,21 @@ def compute_fingerprint() -> str:
         elif p["kind"] == "chromehounds":
             parts[f"{p['slug']}:report"] = file_sig(p["report_json"])
             parts[f"{p['slug']}:splits"] = file_sig(p["splits_txt"])
+        elif p["kind"] == "prototype":
+            parts[f"{p['slug']}:report"] = file_sig(p["report_json"])
+            parts[f"{p['slug']}:candidates"] = file_sig(p["candidates_csv"])
+            parts[f"{p['slug']}:objects"] = file_sig(p["objects_json"])
     for local in [
         HUB_TEMPLATE,
         HUB_ROOT / "templates/rlh_dashboard.html",
         HUB_ROOT / "templates/chromehounds_dashboard.html",
+        HUB_ROOT / "templates/prototype_dashboard.html",
         HUB_ROOT / "scripts/publish.py",
         HUB_ROOT / "scripts/rlh_dashboard.py",
         HUB_ROOT / "scripts/chromehounds_dashboard.py",
         HUB_ROOT / "scripts/chromehounds_map.py",
+        HUB_ROOT / "scripts/prototype_dashboard.py",
+        HUB_ROOT / "scripts/prototype_map.py",
     ]:
         parts[f"hub:{local.name}"] = file_sig(local)
     return hashlib.sha256(json.dumps(parts, sort_keys=True).encode()).hexdigest()
@@ -239,6 +263,8 @@ def build_site(out_dir: Path) -> list[dict]:
         # Function map
         if p["kind"] == "chromehounds":
             map_html = chromehounds_map.render_html(p["repo_dir"])
+        elif p["kind"] == "prototype":
+            map_html = prototype_map.render_html(p["repo_dir"])
         else:
             map_html = p["map_html"].read_text(encoding="utf-8")
         (map_dir / "index.html").write_text(inject_hub_bar(map_html, p, "map"), encoding="utf-8")
@@ -330,6 +356,35 @@ def build_site(out_dir: Path) -> list[dict]:
                 "extra_label": "Hand-written (ch/)",
                 "extra_value": f"{t['hand_matched_fns']:,} / {t['hand_total_fns']:,}",
                 "extra_sub": f"{t['unsplit_fns']:,} unsplit functions left",
+                "generated": gen,
+                "generated_short": gen.split(" ")[0] if gen else "",
+                "head": d.get("head", ""),
+            })
+        elif p["kind"] == "prototype":
+            d = prototype_dashboard.build_data(p["repo_dir"])
+            raw_dash = prototype_dashboard.render_html(d)
+            (dash_dir / "index.html").write_text(inject_hub_bar(raw_dash, p, "dashboard"), encoding="utf-8")
+            t = d["total"]
+            gen = d.get("generated", "")
+            cards.append({
+                "slug": p["slug"],
+                "name": p["name"],
+                "platform": p["platform"],
+                "serial": p["serial"],
+                "compiler": p["compiler"],
+                "description": p["description"],
+                "repo_slug": p["repo_slug"],
+                "repo_url": p["repo_url"],
+                "badge": "Active WIP",
+                "matched_code": int(t["matched_code"]),
+                "primary_code": int(t["gameplay_matched_code"]),
+                "total_code": int(t["code"]),
+                "matched_functions": int(t["matched_functions"]),
+                "total_functions": int(t["functions"]),
+                "meter_title": "Blue: gameplay (proto/ + math/). Teal: Engine / Pure3D / Scaleform.",
+                "extra_label": "Source files",
+                "extra_value": f"{t['source_files']:,} files",
+                "extra_sub": f"{t['gameplay_matched_fns']:,} gameplay · {t['engine_matched_fns']:,} engine",
                 "generated": gen,
                 "generated_short": gen.split(" ")[0] if gen else "",
                 "head": d.get("head", ""),

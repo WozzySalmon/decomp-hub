@@ -6,6 +6,7 @@ Static GitHub Pages hub hosting live stats dashboards and interactive function p
 - **Nicktoons: Battle for Volcano Island** (`GameCube · GU6E78`) — [WozzySalmon/Nicktoons-BFVI-Decomp](https://github.com/WozzySalmon/Nicktoons-BFVI-Decomp)
 - **Run Like Hell** (`PlayStation 2 · SLUS-20037`) — [WozzySalmon/rlh-decomp](https://github.com/WozzySalmon/rlh-decomp)
 - **Chromehounds** (`Xbox 360 · 534507D4`) — private repo (progress dashboard & function map published without repo link)
+- **Prototype** (`PC (Win32) · Steam 19788432`) — private repo (progress dashboard & function map published without repo link)
 
 **Live site:** https://wozzysalmon.github.io/decomp-hub/
 

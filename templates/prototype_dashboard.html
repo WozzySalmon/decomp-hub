@@ -1,0 +1,422 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prototype (PC) decomp: reconstruction report</title>
+<style>
+.viz-root {
+  color-scheme: light;
+  --page: #f9f9f9; --surface-1: #ffffff;
+  --text-primary: #191919; --text-secondary: #666666;
+  --grid: #e7e7e7; --axis: #c2c2c2; --border: rgba(11,11,11,0.10);
+  --good-text: #006c10; --bad-text: #c42b2c;
+  --s1: #257de0; --s2: #f47230; --s3: #00b894; --s4: #f2a600;
+}
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) .viz-root {
+    color-scheme: dark;
+    --page: #0b0b0b; --surface-1: #191919;
+    --text-primary: #efefef; --text-secondary: #9c9c9c;
+    --grid: #303030; --axis: #474747; --border: rgba(255,255,255,0.10);
+    --good-text: #53c556; --bad-text: #eb6263;
+    --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05;
+  }
+}
+:root[data-theme="dark"] .viz-root {
+  color-scheme: dark;
+  --page: #0b0b0b; --surface-1: #191919;
+  --text-primary: #efefef; --text-secondary: #9c9c9c;
+  --grid: #303030; --axis: #474747; --border: rgba(255,255,255,0.10);
+  --good-text: #53c556; --bad-text: #eb6263;
+  --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05;
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+.viz-root { background: var(--page); color: var(--text-primary); min-height: 100vh;
+  font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+.wrap { max-width: 1120px; margin: 0 auto; padding: 24px 20px 64px; }
+header h1 { font-size: 22px; margin: 0 0 4px; font-weight: 600; }
+header p { margin: 0; color: var(--text-secondary); }
+nav.secnav { position: sticky; top: 0; z-index: 5; background: var(--page); border-bottom: 1px solid var(--border);
+  margin: 16px -20px 0; padding: 8px 20px; display: flex; gap: 18px; flex-wrap: wrap; align-items: center; }
+nav.secnav a { color: var(--text-secondary); text-decoration: none; font-weight: 600; letter-spacing: .06em; font-size: 12px; }
+nav.secnav a:hover { color: var(--text-primary); }
+nav.secnav button { margin-left: auto; background: none; border: 1px solid var(--border); color: var(--text-secondary);
+  border-radius: 6px; padding: 2px 8px; cursor: pointer; font: inherit; font-size: 12px; }
+section { margin-top: 36px; scroll-margin-top: 48px; }
+section > h2 { font-size: 12px; letter-spacing: .08em; margin: 0; color: var(--text-secondary); font-weight: 700; }
+section > h2 span { font-weight: 400; letter-spacing: 0; text-transform: none; margin-left: 8px; }
+.card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; padding: 16px; margin-top: 12px; }
+.card h3 { margin: 0 0 2px; font-size: 15px; font-weight: 600; }
+.card .sub { margin: 0 0 10px; color: var(--text-secondary); font-size: 13px; }
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 12px; }
+.tiles { display: grid; grid-template-columns: 1.6fr repeat(4, 1fr); gap: 12px; margin-top: 12px; }
+@media (max-width: 800px) { .tiles { grid-template-columns: 1fr 1fr; } .tiles .hero { grid-column: 1 / -1; } }
+.tile { background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; }
+.tile .label { color: var(--text-secondary); font-size: 13px; }
+.tile .value { font-size: 26px; font-weight: 600; margin-top: 2px; }
+.tile.hero .value { font-size: 52px; line-height: 1.1; }
+.tile .delta { font-size: 13px; color: var(--text-secondary); }
+.tile .delta.up { color: var(--good-text); }
+.meter { height: 8px; border-radius: 4px; background: var(--grid); margin-top: 10px; overflow: hidden; display: flex; gap: 2px; }
+.meter i { display: block; height: 100%; }
+.legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 13px; color: var(--text-secondary); margin: 4px 0 6px; }
+.legend span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 3px;
+  background: var(--c); margin-right: 6px; vertical-align: -1px; }
+svg { display: block; width: 100%; height: auto; overflow: visible; }
+svg text { fill: var(--text-secondary); font-size: 11px; font-variant-numeric: tabular-nums; }
+svg .lbl { fill: var(--text-primary); font-size: 12px; }
+.tip { position: fixed; pointer-events: none; z-index: 10; background: var(--surface-1); color: var(--text-primary);
+  border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; font-size: 12px;
+  box-shadow: 0 4px 16px rgba(0,0,0,.15); display: none; max-width: 340px; }
+.tip b { font-weight: 600; }
+.tip .row { display: flex; gap: 8px; align-items: center; justify-content: space-between; }
+.tip .row span:first-child::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 2px;
+  background: var(--c); margin-right: 6px; }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th, td { text-align: left; padding: 5px 8px; border-bottom: 1px solid var(--grid); vertical-align: top; }
+th { color: var(--text-secondary); font-weight: 600; }
+td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; }
+td.fn { font-family: ui-monospace, monospace; font-size: 12px; word-break: break-all; }
+details { margin-top: 8px; }
+details summary { cursor: pointer; color: var(--text-secondary); font-size: 13px; }
+.groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin-bottom: 12px; }
+.groups button { text-align: left; background: var(--surface-1); color: var(--text-primary); border: 1px solid var(--border);
+  border-radius: 8px; padding: 8px 10px; cursor: pointer; font: inherit; }
+.groups button[aria-pressed="true"] { outline: 2px solid var(--s1); }
+.groups button b { display: block; font-size: 18px; }
+.groups button small { color: var(--text-secondary); }
+.filters { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+.filters input { font: inherit; padding: 4px 8px; border-radius: 6px; border: 1px solid var(--border);
+  background: var(--surface-1); color: var(--text-primary); min-width: 260px; }
+.muted { color: var(--text-secondary); }
+ul.log { list-style: none; padding: 0; margin: 0; }
+ul.log li { padding: 6px 0; border-bottom: 1px solid var(--grid); display: flex; gap: 16px; }
+ul.log li time { color: var(--text-secondary); font-variant-numeric: tabular-nums; min-width: 92px; }
+</style>
+</head>
+<body>
+<div class="viz-root">
+<div class="wrap">
+<header>
+  <h1>Prototype (PC, prototypeenginef.dll) decomp: reconstruction report</h1>
+  <p id="headline"></p>
+</header>
+<nav class="secnav">
+  <a href="#stat">STAT</a><a href="#trend">TREND</a><a href="#groups">REGIONS</a><a href="#map">SIZE MAP</a>
+  <a href="#tokens">TOKENS</a><a href="#log">LOG</a><a href="#work">WORK</a>
+  <button id="theme" type="button">Theme</button>
+</nav>
+
+<section id="stat"><h2>STAT<span>headline numbers</span></h2>
+  <div class="tiles" id="tiles"></div>
+  <p class="muted" id="scope" style="margin-top:10px"></p>
+</section>
+
+<section id="trend"><h2>TREND<span>commit checkpoints and daily velocity, Pacific time</span></h2>
+  <div class="grid2">
+    <div class="card"><h3>Functions matched</h3><p class="sub">Exact verified functions across git commits</p><div id="c-funcs"></div></div>
+    <div class="card"><h3>Matched bytes</h3><p class="sub">Cumulative exact bytes across git commits</p><div id="c-bytes"></div></div>
+  </div>
+</section>
+
+<section id="groups"><h2>REGIONS<span>breakdown across prototypeenginef.dll</span></h2>
+  <div class="card"><h3>Decoded code bytes by DLL region</h3><p class="sub">Gameplay (&lt;0x1059EF80), Engine / Pure3D / Scaleform (0x1059EF80–0x10A80000), and late libraries / CRT (&gt;=0x10A80000)</p><div id="c-groups"></div></div>
+</section>
+
+<section id="map"><h2>SIZE MAP<span>what is left, by function size</span></h2>
+  <div class="card"><h3>Remaining unmatched bytes by size band</h3><p class="sub">Decoded remaining candidates stacked by worklist difficulty (Easy, Moderate, Hard, Very hard)</p><div id="c-map"></div></div>
+</section>
+
+<section id="tokens"><h2>TOKENS<span>what the work used</span></h2>
+  <div class="card"><h3>Tokens per day</h3><p class="sub">Input + output + cache reads + cache writes, from proto-swarm pi sessions and Claude Code transcripts</p><div id="c-tokens"></div></div>
+  <div class="card"><h3>By model</h3><div id="t-tokens"></div></div>
+</section>
+
+<section id="log"><h2>LOG<span>milestones</span></h2>
+  <div class="card"><ul class="log" id="log-list"></ul></div>
+</section>
+
+<section id="work"><h2>WORK<span>prioritized remaining candidates</span></h2>
+  <div class="card">
+    <div class="groups" id="work-groups"></div>
+    <div class="filters">
+      <input id="q" type="search" placeholder="Filter by address, RTTI class, export, or evidence" aria-label="Filter work list">
+    </div>
+    <div id="work-table"></div>
+  </div>
+</section>
+<p class="muted" id="foot" style="margin-top:28px"></p>
+</div>
+<div class="tip" id="tip"></div>
+</div>
+
+<script>
+const D = /*DATA*/null;
+const $ = (s) => document.querySelector(s);
+const NS = "http://www.w3.org/2000/svg";
+const css = (v) => getComputedStyle(document.querySelector(".viz-root")).getPropertyValue(v).trim();
+const fmt = (n) => Number(n).toLocaleString("en-US");
+const compact = (n) => Math.abs(n) >= 1e9 ? (n / 1e9).toFixed(1) + "B" : Math.abs(n) >= 1e6 ? (n / 1e6).toFixed(1) + "M"
+  : Math.abs(n) >= 1e4 ? Math.round(n / 1e3) + "K" : Math.abs(n) >= 1e3 ? (n / 1e3).toFixed(1) + "K" : String(Math.round(n));
+const kb = (n) => n >= 1e6 ? (n / 1e6).toFixed(2) + " MB" : (n / 1e3).toFixed(1) + " KB";
+const pct = (a, b) => b ? (100 * a / b) : 0;
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+function el(tag, attrs = {}, parent) {
+  const e = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+const tip = $("#tip");
+function showTip(ev, html) {
+  tip.innerHTML = html; tip.style.display = "block";
+  const w = tip.offsetWidth, h = tip.offsetHeight;
+  let x = ev.clientX + 14, y = ev.clientY + 14;
+  if (x + w > innerWidth - 8) x = ev.clientX - w - 14;
+  if (y + h > innerHeight - 8) y = ev.clientY - h - 14;
+  tip.style.left = x + "px"; tip.style.top = y + "px";
+}
+const hideTip = () => { tip.style.display = "none"; };
+function niceStep(v) {
+  const p = Math.pow(10, Math.floor(Math.log10(v))), m = v / p;
+  return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 2.5 ? 2.5 : m <= 5 ? 5 : 10) * p;
+}
+function niceMax(v, ticks = 4) { return v <= 0 ? ticks : niceStep(v / ticks) * ticks; }
+function legend(parent, series) {
+  if (series.length < 2) return;
+  const d = document.createElement("div"); d.className = "legend";
+  for (const s of series) { const sp = document.createElement("span"); sp.style.setProperty("--c", css(s.color)); sp.textContent = s.name; d.appendChild(sp); }
+  parent.appendChild(d);
+}
+function tableView(parent, head, rows) {
+  const det = document.createElement("details");
+  det.innerHTML = "<summary>Table view</summary>";
+  const t = document.createElement("table");
+  t.innerHTML = "<tr>" + head.map((h, i) => `<th class="${i ? "n" : ""}">${esc(h)}</th>`).join("") + "</tr>" +
+    rows.map((r) => "<tr>" + r.map((c, i) => `<td class="${i ? "n" : ""}">${esc(c)}</td>`).join("") + "</tr>").join("");
+  det.appendChild(t); parent.appendChild(det);
+}
+function axisY(svg, x0, x1, y0, y1, max, ticks = 4, f = compact) {
+  for (let i = 0; i <= ticks; i++) {
+    const v = max * i / ticks, y = y0 - (y0 - y1) * i / ticks;
+    el("line", {x1: x0, x2: x1, y1: y, y2: y, stroke: i ? css("--grid") : css("--axis"), "stroke-width": 1}, svg);
+    const t = el("text", {x: x0 - 6, y: y + 4, "text-anchor": "end"}, svg); t.textContent = f(v);
+  }
+}
+function dateLabel(d) { const [y, m, dd] = d.split("-"); return `${["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][+m - 1]} ${+dd}`; }
+
+function checkpointLineChart(host, points, key, label, color, yfmt = compact) {
+  if (!points.length) { host.textContent = "No history yet."; return; }
+  const W = 520, H = 230, L = 56, R = 66, T = 10, B = 26;
+  const svg = el("svg", {viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": label});
+  host.appendChild(svg);
+  const vals = points.map((p) => p[key]);
+  const max = niceMax(Math.max(1, ...vals));
+  axisY(svg, L, W - R, H - B, T, max, 4, yfmt);
+  const n = points.length;
+  const X = (i) => n === 1 ? L + (W - L - R) / 2 : L + (W - L - R) * i / (n - 1);
+  const Y = (v) => H - B - (H - B - T) * v / max;
+  const tickStep = Math.max(1, Math.ceil(n / 6));
+  for (let i = 0; i < n; i += tickStep) {
+    const t = el("text", {x: X(i), y: H - 8, "text-anchor": "middle"}, svg);
+    t.textContent = `#${points[i].idx}`;
+  }
+  if ((n - 1) % tickStep !== 0) {
+    const t = el("text", {x: X(n - 1), y: H - 8, "text-anchor": "middle"}, svg);
+    t.textContent = `#${points[n - 1].idx}`;
+  }
+  el("path", {d: vals.map((v, i) => `${i ? "L" : "M"}${X(i)},${Y(v)}`).join(""), fill: "none", stroke: css(color),
+    "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round"}, svg);
+  el("circle", {cx: X(n - 1), cy: Y(vals[n - 1]), r: 4, fill: css(color), stroke: css("--surface-1"), "stroke-width": 2}, svg);
+  const lt = el("text", {x: X(n - 1) + 8, y: Y(vals[n - 1]) + 4, class: "lbl"}, svg); lt.textContent = yfmt(vals[n - 1]);
+  const cross = el("line", {y1: T, y2: H - B, stroke: css("--axis"), "stroke-width": 1, visibility: "hidden"}, svg);
+  const hit = el("rect", {x: L, y: T, width: W - L - R, height: H - B - T, fill: "transparent"}, svg);
+  hit.addEventListener("mousemove", (ev) => {
+    const r = svg.getBoundingClientRect(), px = (ev.clientX - r.left) * W / r.width;
+    let i = 0; for (let k = 1; k < n; k++) if (Math.abs(X(k) - px) < Math.abs(X(i) - px)) i = k;
+    const p = points[i];
+    cross.setAttribute("x1", X(i)); cross.setAttribute("x2", X(i)); cross.setAttribute("visibility", "visible");
+    showTip(ev, `<b>${p.date} · ${p.commit}</b><div class="muted" style="margin:2px 0 4px">${esc(p.subject)}</div>` +
+      `<div class="row" style="--c:${css(color)}"><span>${esc(label)}</span><span>${fmt(p[key])}</span></div>`);
+  });
+  hit.addEventListener("mouseleave", () => { cross.setAttribute("visibility", "hidden"); hideTip(); });
+}
+
+function stackedColumns(host, cats, series, yfmt = compact, W = 1040) {
+  if (!cats.length) { host.textContent = "No data yet."; return; }
+  legend(host, series);
+  const H = 230, L = 52, R = 12, T = 10, B = 26;
+  const svg = el("svg", {viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "stacked columns"});
+  host.appendChild(svg);
+  const totals = cats.map((_, i) => series.reduce((a, s) => a + Math.max(0, s.values[i]), 0));
+  const max = niceMax(Math.max(1, ...totals));
+  axisY(svg, L, W - R, H - B, T, max, 4, yfmt);
+  const band = (W - L - R) / Math.max(1, cats.length), bw = Math.min(36, band * 0.55);
+  const Y = (v) => (H - B - T) * v / max;
+  const step = Math.max(1, Math.ceil(cats.length / 12));
+  cats.forEach((c, i) => {
+    const cx = L + band * (i + 0.5);
+    if (i % step === 0 || i === cats.length - 1) { const t = el("text", {x: cx, y: H - 8, "text-anchor": "middle"}, svg); t.textContent = dateLabel(c); }
+    let y = H - B;
+    const segs = series.map((s) => ({s, v: Math.max(0, s.values[i])})).filter((x) => x.v > 0);
+    segs.forEach((x, k) => {
+      const h = Y(x.v), top = k === segs.length - 1;
+      const gap = k > 0 ? 2 : 0, hh = Math.max(0, h - gap);
+      const yTop = y - h;
+      if (top && hh > 4) {
+        el("path", {d: `M${cx - bw / 2},${y - gap} V${yTop + 4} Q${cx - bw / 2},${yTop} ${cx - bw / 2 + 4},${yTop} H${cx + bw / 2 - 4} Q${cx + bw / 2},${yTop} ${cx + bw / 2},${yTop + 4} V${y - gap} Z`, fill: css(x.s.color)}, svg);
+      } else if (hh > 0) {
+        el("rect", {x: cx - bw / 2, y: yTop, width: bw, height: hh, fill: css(x.s.color)}, svg);
+      }
+      y -= h;
+    });
+    const hit = el("rect", {x: cx - band / 2, y: T, width: band, height: H - B - T, fill: "transparent"}, svg);
+    hit.addEventListener("mousemove", (ev) => showTip(ev, `<b>${c}</b>` + series.map((s) => `<div class="row" style="--c:${css(s.color)}"><span>${esc(s.name)}</span><span>${fmt(s.values[i])}</span></div>`).join("")));
+    hit.addEventListener("mouseleave", hideTip);
+  });
+}
+
+function hbars(host, rows, series, vfmt = (v) => kb(v), tipRow = null) {
+  legend(host, series);
+  const rowH = 34, W = 1040, L = 270, R = 110, T = 4;
+  const H = T + rows.length * rowH;
+  const svg = el("svg", {viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "horizontal bars"});
+  host.appendChild(svg);
+  const max = Math.max(1, ...rows.map((r) => r.parts.reduce((a, b) => a + b, 0)));
+  rows.forEach((r, i) => {
+    const y = T + i * rowH + (rowH - 20) / 2;
+    const t = el("text", {x: L - 10, y: y + 14, "text-anchor": "end", class: "lbl"}, svg); t.textContent = r.label;
+    let x = L;
+    const segs = r.parts.map((v, k) => ({v, k})).filter((s) => s.v > 0);
+    segs.forEach((s, j) => {
+      const w = (W - L - R) * s.v / max, last = j === segs.length - 1, gap = j > 0 ? 2 : 0;
+      const ww = Math.max(0.5, w - gap), x0 = x + gap;
+      if (last && ww > 4) {
+        el("path", {d: `M${x0},${y} H${x0 + ww - 4} Q${x0 + ww},${y} ${x0 + ww},${y + 4} V${y + 16} Q${x0 + ww},${y + 20} ${x0 + ww - 4},${y + 20} H${x0} Z`, fill: css(series[s.k].color)}, svg);
+      } else {
+        el("rect", {x: x0, y, width: ww, height: 20, fill: css(series[s.k].color)}, svg);
+      }
+      x += w;
+    });
+    const tot = r.parts.reduce((a, b) => a + b, 0);
+    const vt = el("text", {x: x + 8, y: y + 14, class: "lbl"}, svg); vt.textContent = vfmt(tot);
+    const hit = el("rect", {x: 0, y: T + i * rowH, width: W, height: rowH, fill: "transparent"}, svg);
+    hit.addEventListener("mousemove", (ev) => showTip(ev, `<b>${esc(r.label)}</b>` + series.map((s, k) => `<div class="row" style="--c:${css(s.color)}"><span>${esc(s.name)}</span><span>${(tipRow ? tipRow(r, k) : vfmt(r.parts[k]))}</span></div>`).join("")));
+    hit.addEventListener("mouseleave", hideTip);
+  });
+}
+
+function render() {
+  for (const id of ["#tiles", "#c-funcs", "#c-bytes", "#c-groups", "#c-map", "#c-tokens", "#t-tokens"]) $(id).innerHTML = "";
+  const T = D.total;
+  $("#headline").textContent = `C++03 source compiled with Visual C++ 2005 SP1 x86 (cl 14.00.50727.762, /O2 /MD /GR /GS- /arch:SSE /fp:fast) to match Steam build ${D.steam_build} prototypeenginef.dll. Built ${D.generated} at ${D.head}.`;
+  const tiles = [
+    {hero: true, label: "Decoded code matched", value: pct(T.matched_code, T.code).toFixed(2) + "%", sub: `${kb(T.matched_code)} of ${kb(T.code)}`},
+    {label: "Exact functions", value: fmt(T.matched_functions), sub: `of ${fmt(T.functions)} (${pct(T.matched_functions, T.functions).toFixed(2)}%)`},
+    {label: "Gameplay matched", value: fmt(T.gameplay_matched_fns), sub: `${kb(T.gameplay_matched_code)} (<0x1059EF80)`},
+    {label: "Engine matched", value: fmt(T.engine_matched_fns), sub: `${kb(T.engine_matched_code)} (Pure3D / Scaleform)`},
+    {label: "Source files", value: fmt(T.source_files), sub: `${T.named_files} named · ${fmt(T.easy_left_fns)} Easy left`},
+  ];
+  for (const t of tiles) {
+    const d = document.createElement("div"); d.className = "tile" + (t.hero ? " hero" : "");
+    d.innerHTML = `<div class="label">${t.label}</div><div class="value">${t.value}</div><div class="muted">${t.sub}</div>`;
+    if (t.hero) {
+      const m = document.createElement("div"); m.className = "meter";
+      m.innerHTML = `<i style="width:${pct(T.gameplay_matched_code, T.code)}%;background:${css("--s1")}"></i><i style="width:${pct(T.engine_matched_code, T.code)}%;background:${css("--s3")}"></i>`;
+      m.title = "Blue: gameplay (proto/ + math/). Teal: Engine / Pure3D / Scaleform.";
+      d.appendChild(m);
+    }
+    $("#tiles").appendChild(d);
+  }
+  $("#scope").textContent = `In scope: ${fmt(T.functions)} decoded candidate functions (${kb(T.code)}) across prototypeenginef.dll. Excluded from denominator: ${fmt(T.review_fns)} Review entries (${kb(T.review_code)} including uncertain spans, bare thunks, and the 1.96 MB .text padding gap). Every matched function is verified byte-for-byte with stock VC8.`;
+
+  checkpointLineChart($("#c-funcs"), D.checkpoints, "matched_functions", "Exact functions", "--s1", (v) => fmt(Math.round(v)));
+  checkpointLineChart($("#c-bytes"), D.checkpoints, "matched_bytes", "Matched bytes", "--s3", (v) => kb(v));
+  tableView($("#c-bytes"), ["Checkpoint", "Date", "Commit", "Exact fns", "Matched bytes", "Summary"],
+    D.checkpoints.slice().reverse().map((p) => [`#${p.idx}`, p.date, p.commit, fmt(p.matched_functions), fmt(p.matched_bytes), p.subject]));
+
+  const gSeries = [{name: "Matched", color: "--s1"}, {name: "Remaining", color: "--s2"}];
+  hbars($("#c-groups"), D.groups.map((g) => ({label: g.group, parts: [g.matched_b, g.remaining_b], g})), gSeries, (v) => kb(v),
+    (r, k) => k === 0 ? `${kb(r.g.matched_b)} (${fmt(r.g.matched_f)} fns)` : `${kb(r.g.remaining_b)} (${fmt(r.g.functions - r.g.matched_f)} fns)`);
+  tableView($("#c-groups"), ["Region", "Matched fns", "Total fns", "Matched bytes", "Total bytes", "Match %"],
+    D.groups.map((g) => [g.group, fmt(g.matched_f), fmt(g.functions), fmt(g.matched_b), fmt(g.code), pct(g.matched_b, g.code).toFixed(2) + "%"]));
+
+  const ms = [
+    {name: "Easy", color: "--s3", k: "easy"},
+    {name: "Moderate", color: "--s1", k: "moderate"},
+    {name: "Hard", color: "--s4", k: "hard"},
+    {name: "Very hard", color: "--s2", k: "very_hard"},
+  ];
+  hbars($("#c-map"), D.map.map((b) => ({label: b.band, parts: ms.map((m) => b[m.k]), b})), ms, (v) => kb(v),
+    (r, k) => `${kb(r.parts[k])}, ${fmt(r.b[ms[k].k + "_f"])} fns`);
+  const left = D.map.reduce((a, b) => a + b.bytes, 0);
+  tableView($("#c-map"), ["Size band", "Functions", "Bytes", "Share", ...ms.map((m) => m.name)],
+    D.map.map((b) => [b.band, fmt(b.functions), fmt(b.bytes), pct(b.bytes, left).toFixed(1) + "%", ...ms.map((m) => `${fmt(b[m.k])} (${b[m.k + "_f"]})`)]));
+
+  const tdates = [...new Set(D.tokens.map((r) => r.date))].sort();
+  const tsum = (r) => r.input + r.output + r.cache_read + r.cache_write;
+  const fam = [{name: "Claude", color: "--s1"}, {name: "DeepSeek (OpenCode Go)", color: "--s2"}, {name: "Other models", color: "--s3"}];
+  stackedColumns($("#c-tokens"), tdates, fam.map((f) => ({...f, values: tdates.map((d) => D.tokens.filter((r) => r.date === d && r.family === f.name).reduce((a, r) => a + tsum(r), 0))})));
+  const byModel = {};
+  for (const r of D.tokens) {
+    const m = byModel[r.model] ||= {model: r.model, family: r.family, input: 0, output: 0, cache_read: 0, cache_write: 0, messages: 0};
+    for (const k of ["input", "output", "cache_read", "cache_write", "messages"]) m[k] += r[k];
+  }
+  const mrows = Object.values(byModel).sort((a, b) => (b.input + b.output + b.cache_read + b.cache_write) - (a.input + a.output + a.cache_read + a.cache_write));
+  if (mrows.length) {
+    const tt = document.createElement("table");
+    tt.innerHTML = `<tr><th>Model</th><th>Group</th><th class="n">Replies</th><th class="n">Input</th><th class="n">Output</th><th class="n">Cache read</th><th class="n">Cache write</th><th class="n">Total</th><th class="n">Cached share</th></tr>` +
+      mrows.map((m) => `<tr><td>${esc(m.model)}</td><td>${esc(m.family)}</td><td class="n">${fmt(m.messages)}</td><td class="n">${compact(m.input)}</td><td class="n">${compact(m.output)}</td><td class="n">${compact(m.cache_read)}</td><td class="n">${compact(m.cache_write)}</td><td class="n">${compact(m.input + m.output + m.cache_read + m.cache_write)}</td><td class="n">${pct(m.cache_read, m.input + m.cache_read + m.cache_write).toFixed(0)}%</td></tr>`).join("");
+    $("#t-tokens").appendChild(tt);
+  }
+
+  $("#log-list").innerHTML = D.log.map((e) => `<li><time>${e.date}</time><span>${esc(e.text)}</span></li>`).join("");
+  $("#foot").textContent = `Showing top ${fmt(D.items.length)} prioritized worklist entries out of ${fmt(T.functions - T.matched_functions + T.review_fns)} remaining candidates. Generated by decomp-hub/scripts/prototype_dashboard.py.`;
+}
+
+const WGROUPS = [
+  {id: "Easy", label: "Easy"},
+  {id: "Moderate", label: "Moderate"},
+  {id: "Hard", label: "Hard"},
+  {id: "Very hard", label: "Very hard"},
+  {id: "Review", label: "Review"},
+];
+let curGroup = "Easy";
+function renderWorkGroups() {
+  const box = $("#work-groups"); box.innerHTML = "";
+  for (const g of WGROUPS) {
+    const st = D.difficulty_left[g.id] || {functions: 0, bytes: 0};
+    const b = document.createElement("button"); b.type = "button"; b.setAttribute("aria-pressed", g.id === curGroup);
+    b.innerHTML = `<small>${g.label}</small><b>${fmt(st.functions)}</b><small>${kb(st.bytes)}</small>`;
+    b.onclick = () => { curGroup = g.id; renderWorkGroups(); renderWork(); };
+    box.appendChild(b);
+  }
+}
+function renderWork() {
+  const q = $("#q").value.toLowerCase();
+  const its = D.items.filter((i) => i.level === curGroup && (!q || (i.addr + " " + i.hint + " " + i.ev + " " + i.review).toLowerCase().includes(q)));
+  const shown = its.slice(0, 300);
+  const t = document.createElement("table");
+  t.innerHTML = `<tr><th>Address</th><th>RTTI / Export Hint</th><th>Evidence</th><th class="n">Insns</th><th class="n">Bytes</th></tr>` +
+    shown.map((i) => `<tr><td class="fn">${esc(i.addr)}</td><td class="fn">${esc(i.hint)}</td><td>${esc(i.ev)}${i.review ? " · " + esc(i.review) : ""}</td><td class="n">${fmt(i.insns)}</td><td class="n">${fmt(i.size)}</td></tr>`).join("");
+  const host = $("#work-table"); host.innerHTML = "";
+  host.appendChild(t);
+  const totInGroup = (D.difficulty_left[curGroup] || {}).functions || its.length;
+  if (totInGroup > shown.length) {
+    const p = document.createElement("p"); p.className = "muted";
+    p.textContent = `Showing ${shown.length} of ${fmt(its.length)} top-ranked ${curGroup} candidates (${fmt(totInGroup)} total in build/worklist.csv); filter to narrow.`;
+    host.appendChild(p);
+  }
+}
+$("#q").addEventListener("input", renderWork);
+$("#theme").addEventListener("click", () => {
+  const r = document.documentElement, dark = r.dataset.theme ? r.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+  r.dataset.theme = dark ? "light" : "dark"; render();
+});
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", render);
+render(); renderWorkGroups(); renderWork();
+</script>
+</body>
+</html>
